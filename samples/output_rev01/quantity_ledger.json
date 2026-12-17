@@ -1,0 +1,2640 @@
+{
+ "engine": "qto-ai 0.2.0",
+ "processed_at": "2026-12-17T11:53:42Z",
+ "source": {
+  "file": "TEST_866-PR-009C_foundation_REV01.pdf",
+  "sha256": "e9689a9d6c5d68dec5735876fe9b57fb5dbad9e9447b6ede01f0c22028ceb5c0",
+  "type": "pdf"
+ },
+ "drawings": [
+  {
+   "file": "../samples/TEST_866-PR-009C_foundation_REV01.pdf",
+   "drawing_no": {
+    "name": "drawing_no",
+    "value": "YB-176148",
+    "unit": "text",
+    "source": {
+     "kind": "EXTRACTED",
+     "page": 0,
+     "bbox": [
+      870.55,
+      723.33,
+      911.02,
+      734.35
+     ],
+     "text": "YB-176148",
+     "ref": "title block 'drawing_no'",
+     "confidence": 0.95
+    }
+   },
+   "revision": {
+    "name": "revision",
+    "value": "01",
+    "unit": "text",
+    "source": {
+     "kind": "EXTRACTED",
+     "page": 0,
+     "bbox": [
+      870.55,
+      736.33,
+      879.45,
+      747.35
+     ],
+     "text": "01",
+     "ref": "title block 'revision'",
+     "confidence": 0.95
+    }
+   },
+   "title": {
+    "name": "title",
+    "value": "FOUNDATION PLAN AND SCHEDULE - PIPE RACK",
+    "unit": "text",
+    "source": {
+     "kind": "EXTRACTED",
+     "page": 0,
+     "bbox": [
+      870.55,
+      749.33,
+      1064.33,
+      760.35
+     ],
+     "text": "FOUNDATION PLAN AND SCHEDULE - PIPE RACK",
+     "ref": "title block 'title'",
+     "confidence": 0.95
+    }
+   },
+   "scale": {
+    "name": "scale",
+    "value": "1:100",
+    "unit": "text",
+    "source": {
+     "kind": "EXTRACTED",
+     "page": 0,
+     "bbox": [
+      870.55,
+      775.33,
+      891.01,
+      786.35
+     ],
+     "text": "1:100",
+     "ref": "title block 'scale'",
+     "confidence": 0.95
+    }
+   },
+   "structure": {
+    "name": "structure",
+    "value": "866-PR-009C",
+    "unit": "text",
+    "source": {
+     "kind": "EXTRACTED",
+     "page": 0,
+     "bbox": [
+      870.55,
+      762.33,
+      919.46,
+      773.35
+     ],
+     "text": "866-PR-009C",
+     "ref": "title block 'structure'",
+     "confidence": 0.95
+    }
+   },
+   "pages": 1,
+   "page_size": [
+    1190.551025390625,
+    841.8897705078125
+   ]
+  }
+ ],
+ "meta": [
+  {
+   "structure": "866-PR-009C",
+   "drawing_no": "YB-176148",
+   "scale": 100.0,
+   "units_per_m": 28.346456692913392,
+   "schedule_bbox": [
+    694.5034790039062,
+    64.59300231933594,
+    1068.8079833984375,
+    187.92300415039062
+   ],
+   "rule_overrides_from_drawing": {
+    "LEAN_THK": {
+     "value": 0.075,
+     "origin": "Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1)"
+    },
+    "LEAN_PROJ": {
+     "value": 0.1,
+     "origin": "Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1)"
+    }
+   },
+   "schedule_rows": 5
+  }
+ ],
+ "rules": {
+  "version": "R-0.2-workbook-defaults+override",
+  "rules": {
+   "NGL_DEFAULT": {
+    "id": "NGL_DEFAULT",
+    "value": 99.5,
+    "unit": "m",
+    "description": "Natural ground level used when the drawing gives none",
+    "origin": "Workbook default (assumption)",
+    "clause": ""
+   },
+   "LEAN_THK": {
+    "id": "LEAN_THK",
+    "value": 0.075,
+    "unit": "m",
+    "description": "Lean concrete thickness",
+    "origin": "Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1)",
+    "clause": ""
+   },
+   "LEAN_PROJ": {
+    "id": "LEAN_PROJ",
+    "value": 0.1,
+    "unit": "m",
+    "description": "Lean projection beyond element, each side",
+    "origin": "Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1)",
+    "clause": ""
+   },
+   "WORK_SPACE": {
+    "id": "WORK_SPACE",
+    "value": 0.0,
+    "unit": "m",
+    "description": "Working space beyond lean, each side",
+    "origin": "Workbook default (assumption)",
+    "clause": ""
+   },
+   "SIDE_SLOPE": {
+    "id": "SIDE_SLOPE",
+    "value": 0.0,
+    "unit": "H:1V",
+    "description": "Excavation side slope (0 = vertical)",
+    "origin": "Workbook default (assumption)",
+    "clause": ""
+   },
+   "EXC_BAND_1": {
+    "id": "EXC_BAND_1",
+    "value": 3.0,
+    "unit": "m",
+    "description": "Upper depth of excavation band 1",
+    "origin": "Workbook default (assumption)",
+    "clause": ""
+   },
+   "EXC_BAND_2": {
+    "id": "EXC_BAND_2",
+    "value": 6.0,
+    "unit": "m",
+    "description": "Upper depth of excavation band 2",
+    "origin": "Workbook default (assumption)",
+    "clause": ""
+   },
+   "DISPOSAL_BASIS": {
+    "id": "DISPOSAL_BASIS",
+    "value": "EXC-BF",
+    "unit": "-",
+    "description": "Disposal = excavation - backfill (EXC-BF) or full excavation (EXC)",
+    "origin": "Workbook default (assumption)",
+    "clause": ""
+   },
+   "REBAR_MIN": {
+    "id": "REBAR_MIN",
+    "value": 40,
+    "unit": "kg/m3",
+    "description": "Rebar ratio check lower limit",
+    "origin": "Workbook default (assumption)",
+    "clause": ""
+   },
+   "REBAR_MAX": {
+    "id": "REBAR_MAX",
+    "value": 250,
+    "unit": "kg/m3",
+    "description": "Rebar ratio check upper limit",
+    "origin": "Workbook default (assumption)",
+    "clause": ""
+   },
+   "ROUND": {
+    "id": "ROUND",
+    "value": 3,
+    "unit": "dec",
+    "description": "Rounding of every quantity",
+    "origin": "Workbook default (assumption)",
+    "clause": ""
+   }
+  }
+ },
+ "trades": {
+  "EXC_0_3": {
+   "label": "Excavation 0-3 m",
+   "unit": "m3",
+   "boq_code": "CW03EXFD_ATME0000U03"
+  },
+  "EXC_3_6": {
+   "label": "Excavation 3-6 m",
+   "unit": "m3",
+   "boq_code": "CW03EXFD_ATME0003R06"
+  },
+  "EXC_6_9": {
+   "label": "Excavation 6-9 m",
+   "unit": "m3",
+   "boq_code": "CW03EXFD_ATME0006R09"
+  },
+  "EXC_TR": {
+   "label": "Trench excavation",
+   "unit": "m3",
+   "boq_code": "CW03EXTR_ATME0000U03"
+  },
+  "BACKFILL": {
+   "label": "Backfill",
+   "unit": "m3",
+   "boq_code": "CW03BKFD_EM000100S"
+  },
+  "DISPOSAL": {
+   "label": "Disposal",
+   "unit": "m3",
+   "boq_code": "CW03TR_OU000000S"
+  },
+  "PE": {
+   "label": "PE sheet",
+   "unit": "m2",
+   "boq_code": "CW04STTR_PS000100S"
+  },
+  "LEAN": {
+   "label": "Lean concrete",
+   "unit": "m3",
+   "boq_code": "CW04LN_LNFN0005R10"
+  },
+  "CONC_F": {
+   "label": "Concrete - foundation",
+   "unit": "m3",
+   "boq_code": "CW04CO30_FD000000S"
+  },
+  "CONC_E": {
+   "label": "Concrete - ped/wall/beam/slab",
+   "unit": "m3",
+   "boq_code": "CW04CO30_EL000000S"
+  },
+  "GROUT": {
+   "label": "Grout",
+   "unit": "m3",
+   "boq_code": "CW04MO_ER000100S"
+  },
+  "FW_F": {
+   "label": "Formwork - foundation",
+   "unit": "m2",
+   "boq_code": "CW04FWSI_FD000100S"
+  },
+  "FW_P": {
+   "label": "Formwork - pedestal/wall",
+   "unit": "m2",
+   "boq_code": "CW04FWSI_PI000100S"
+  },
+  "FW_B": {
+   "label": "Formwork - beam",
+   "unit": "m2",
+   "boq_code": "CW04FWSI_BE000100S"
+  },
+  "FW_S": {
+   "label": "Formwork - slab/soffit",
+   "unit": "m2",
+   "boq_code": "CW04FWSI_SL000100S"
+  },
+  "FW_C": {
+   "label": "Formwork - curved",
+   "unit": "m2",
+   "boq_code": "CW04FWMS_000100S"
+  },
+  "REBAR": {
+   "label": "Rebar (estimate unless BBS)",
+   "unit": "kg",
+   "boq_code": "CW04RB_SI000200S"
+  },
+  "UG_COAT": {
+   "label": "UG protection coating",
+   "unit": "m2",
+   "boq_code": "CW04STTR_002000S"
+  }
+ },
+ "element_library": {
+  "ISOLATED FOOTING": {
+   "shape": "RECT",
+   "earthwork": "PIT",
+   "lean": true,
+   "pe": true,
+   "conc": "F",
+   "fw": "F",
+   "soffit": false,
+   "coat": true,
+   "rebar_density": 90
+  },
+  "COMBINED FOOTING / RAFT": {
+   "shape": "RECT",
+   "earthwork": "PIT",
+   "lean": true,
+   "pe": true,
+   "conc": "F",
+   "fw": "F",
+   "soffit": false,
+   "coat": true,
+   "rebar_density": 100
+  },
+  "CIRCULAR FOOTING": {
+   "shape": "CIRC",
+   "earthwork": "PIT",
+   "lean": true,
+   "pe": true,
+   "conc": "F",
+   "fw": "C",
+   "soffit": false,
+   "coat": true,
+   "rebar_density": 90
+  },
+  "STRIP / WALL FOOTING": {
+   "shape": "LIN",
+   "earthwork": "TRENCH",
+   "lean": true,
+   "pe": true,
+   "conc": "F",
+   "fw": "F",
+   "soffit": false,
+   "coat": true,
+   "rebar_density": 80
+  },
+  "GRADE / TIE BEAM": {
+   "shape": "LIN",
+   "earthwork": "TRENCH",
+   "lean": true,
+   "pe": true,
+   "conc": "E",
+   "fw": "B",
+   "soffit": false,
+   "coat": true,
+   "rebar_density": 120
+  },
+  "PIT / SUMP BASE": {
+   "shape": "RECT",
+   "earthwork": "PIT",
+   "lean": true,
+   "pe": true,
+   "conc": "F",
+   "fw": "F",
+   "soffit": false,
+   "coat": true,
+   "rebar_density": 100
+  },
+  "PEDESTAL (RECT)": {
+   "shape": "RECT",
+   "earthwork": "N",
+   "lean": false,
+   "pe": false,
+   "conc": "E",
+   "fw": "P",
+   "soffit": false,
+   "coat": true,
+   "rebar_density": 150
+  },
+  "PEDESTAL (CIRC)": {
+   "shape": "CIRC",
+   "earthwork": "N",
+   "lean": false,
+   "pe": false,
+   "conc": "E",
+   "fw": "C",
+   "soffit": false,
+   "coat": true,
+   "rebar_density": 150
+  },
+  "RC WALL": {
+   "shape": "LIN",
+   "earthwork": "N",
+   "lean": false,
+   "pe": false,
+   "conc": "E",
+   "fw": "P",
+   "soffit": false,
+   "coat": true,
+   "rebar_density": 110
+  },
+  "RC COLUMN": {
+   "shape": "RECT",
+   "earthwork": "N",
+   "lean": false,
+   "pe": false,
+   "conc": "E",
+   "fw": "P",
+   "soffit": false,
+   "coat": false,
+   "rebar_density": 180
+  },
+  "RC BEAM (SUSPENDED)": {
+   "shape": "LIN",
+   "earthwork": "N",
+   "lean": false,
+   "pe": false,
+   "conc": "E",
+   "fw": "S",
+   "soffit": true,
+   "coat": false,
+   "rebar_density": 150
+  },
+  "SUSPENDED SLAB": {
+   "shape": "RECT",
+   "earthwork": "N",
+   "lean": false,
+   "pe": false,
+   "conc": "E",
+   "fw": "S",
+   "soffit": true,
+   "coat": false,
+   "rebar_density": 100
+  },
+  "SLAB ON GRADE": {
+   "shape": "RECT",
+   "earthwork": "N",
+   "lean": false,
+   "pe": true,
+   "conc": "F",
+   "fw": "F",
+   "soffit": false,
+   "coat": false,
+   "rebar_density": 60
+  },
+  "TANK RING WALL": {
+   "shape": "LIN",
+   "earthwork": "PIT",
+   "lean": true,
+   "pe": true,
+   "conc": "F",
+   "fw": "C",
+   "soffit": false,
+   "coat": true,
+   "rebar_density": 110
+  },
+  "EPOXY GROUT": {
+   "shape": "RECT",
+   "earthwork": "N",
+   "lean": false,
+   "pe": false,
+   "conc": "G",
+   "fw": "N",
+   "soffit": false,
+   "coat": false,
+   "rebar_density": 0
+  }
+ },
+ "elements": [
+  {
+   "uid": "YB-176148|F1",
+   "drawing_no": "YB-176148",
+   "structure": "866-PR-009C",
+   "mark": "F1",
+   "element_type": "ISOLATED FOOTING",
+   "parent_mark": null,
+   "nos": {
+    "name": "nos",
+    "value": 6.0,
+    "unit": "nr",
+    "source": {
+     "kind": "EXTRACTED",
+     "page": 0,
+     "bbox": null,
+     "text": "6 occurrences on plan",
+     "ref": "plan count",
+     "confidence": 0.95
+    }
+   },
+   "dims": {
+    "L": {
+     "name": "L",
+     "value": 3.0,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       854.72,
+       109.47,
+       870.28,
+       119.09
+      ],
+      "text": "3000",
+      "ref": "schedule F1 / L",
+      "confidence": 0.95
+     }
+    },
+    "W": {
+     "name": "W",
+     "value": 3.0,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       899.72,
+       109.47,
+       915.28,
+       119.09
+      ],
+      "text": "3000",
+      "ref": "schedule F1 / W",
+      "confidence": 0.95
+     }
+    },
+    "T": {
+     "name": "T",
+     "value": 0.6,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       946.66,
+       109.47,
+       958.34,
+       119.09
+      ],
+      "text": "600",
+      "ref": "schedule F1 / T",
+      "confidence": 0.95
+     }
+    },
+    "TOC": {
+     "name": "toc",
+     "value": 98.0,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       1039.3,
+       109.47,
+       1060.7,
+       119.09
+      ],
+      "text": "98.000",
+      "ref": "schedule F1 / toc",
+      "confidence": 0.95
+     }
+    },
+    "BOF": {
+     "name": "bof",
+     "value": 97.4,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       989.3,
+       109.47,
+       1010.7,
+       119.09
+      ],
+      "text": "97.400",
+      "ref": "schedule F1 / bof",
+      "confidence": 0.95
+     }
+    },
+    "NGL": {
+     "name": "NGL",
+     "value": 99.5,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       835.0,
+       330.47,
+       887.34,
+       340.09
+      ],
+      "text": "NGL EL +99.500",
+      "ref": "level note",
+      "confidence": 0.9
+     }
+    }
+   },
+   "occurrences": [
+    {
+     "page": 0,
+     "bbox": [
+      67.48,
+      77.48,
+      152.52,
+      162.52
+     ],
+     "parent_mark": null
+    },
+    {
+     "page": 0,
+     "bbox": [
+      237.56,
+      77.48,
+      322.6,
+      162.52
+     ],
+     "parent_mark": null
+    },
+    {
+     "page": 0,
+     "bbox": [
+      407.64,
+      77.48,
+      492.68,
+      162.52
+     ],
+     "parent_mark": null
+    },
+    {
+     "page": 0,
+     "bbox": [
+      67.48,
+      247.56,
+      152.52,
+      332.6
+     ],
+     "parent_mark": null
+    },
+    {
+     "page": 0,
+     "bbox": [
+      237.56,
+      247.56,
+      322.6,
+      332.6
+     ],
+     "parent_mark": null
+    },
+    {
+     "page": 0,
+     "bbox": [
+      407.64,
+      247.56,
+      492.68,
+      332.6
+     ],
+     "parent_mark": null
+    }
+   ],
+   "status": "QS_REVIEW",
+   "notes": [
+    "Plan outline vs schedule: MATCH"
+   ],
+   "confidence": 0.9
+  },
+  {
+   "uid": "YB-176148|F2",
+   "drawing_no": "YB-176148",
+   "structure": "866-PR-009C",
+   "mark": "F2",
+   "element_type": "ISOLATED FOOTING",
+   "parent_mark": null,
+   "nos": {
+    "name": "nos",
+    "value": 3.0,
+    "unit": "nr",
+    "source": {
+     "kind": "EXTRACTED",
+     "page": 0,
+     "bbox": null,
+     "text": "3 occurrences on plan",
+     "ref": "plan count",
+     "confidence": 0.95
+    }
+   },
+   "dims": {
+    "L": {
+     "name": "L",
+     "value": 3.2,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       854.72,
+       125.47,
+       870.28,
+       135.09
+      ],
+      "text": "3200",
+      "ref": "schedule F2 / L",
+      "confidence": 0.95
+     }
+    },
+    "W": {
+     "name": "W",
+     "value": 2.2,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       899.72,
+       125.47,
+       915.28,
+       135.09
+      ],
+      "text": "2200",
+      "ref": "schedule F2 / W",
+      "confidence": 0.95
+     }
+    },
+    "T": {
+     "name": "T",
+     "value": 0.5,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       946.66,
+       125.47,
+       958.34,
+       135.09
+      ],
+      "text": "500",
+      "ref": "schedule F2 / T",
+      "confidence": 0.95
+     }
+    },
+    "TOC": {
+     "name": "toc",
+     "value": 98.0,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       1039.3,
+       125.47,
+       1060.7,
+       135.09
+      ],
+      "text": "98.000",
+      "ref": "schedule F2 / toc",
+      "confidence": 0.95
+     }
+    },
+    "BOF": {
+     "name": "bof",
+     "value": 97.5,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       989.3,
+       125.47,
+       1010.7,
+       135.09
+      ],
+      "text": "97.500",
+      "ref": "schedule F2 / bof",
+      "confidence": 0.95
+     }
+    },
+    "NGL": {
+     "name": "NGL",
+     "value": 99.5,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       835.0,
+       330.47,
+       887.34,
+       340.09
+      ],
+      "text": "NGL EL +99.500",
+      "ref": "level note",
+      "confidence": 0.9
+     }
+    }
+   },
+   "occurrences": [
+    {
+     "page": 0,
+     "bbox": [
+      64.65,
+      428.98,
+      155.35,
+      491.34
+     ],
+     "parent_mark": null
+    },
+    {
+     "page": 0,
+     "bbox": [
+      234.72,
+      428.98,
+      325.43,
+      491.34
+     ],
+     "parent_mark": null
+    },
+    {
+     "page": 0,
+     "bbox": [
+      404.8,
+      428.98,
+      495.51,
+      491.34
+     ],
+     "parent_mark": null
+    }
+   ],
+   "status": "QS_REVIEW",
+   "notes": [
+    "Plan outline vs schedule: MATCH"
+   ],
+   "confidence": 0.9
+  },
+  {
+   "uid": "YB-176148|F3",
+   "drawing_no": "YB-176148",
+   "structure": "866-PR-009C",
+   "mark": "F3",
+   "element_type": "ISOLATED FOOTING",
+   "parent_mark": null,
+   "nos": {
+    "name": "nos",
+    "value": 3.0,
+    "unit": "nr",
+    "source": {
+     "kind": "EXTRACTED",
+     "page": 0,
+     "bbox": null,
+     "text": "3 occurrences on plan",
+     "ref": "plan count",
+     "confidence": 0.95
+    }
+   },
+   "dims": {
+    "L": {
+     "name": "L",
+     "value": 2.5,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       854.72,
+       141.48,
+       870.28,
+       151.09
+      ],
+      "text": "2500",
+      "ref": "schedule F3 / L",
+      "confidence": 0.95
+     }
+    },
+    "W": {
+     "name": "W",
+     "value": 2.5,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       899.72,
+       141.48,
+       915.28,
+       151.09
+      ],
+      "text": "2500",
+      "ref": "schedule F3 / W",
+      "confidence": 0.95
+     }
+    },
+    "T": {
+     "name": "T",
+     "value": 0.5,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       946.66,
+       141.48,
+       958.34,
+       151.09
+      ],
+      "text": "500",
+      "ref": "schedule F3 / T",
+      "confidence": 0.95
+     }
+    },
+    "TOC": {
+     "name": "toc",
+     "value": 98.0,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       1039.3,
+       141.48,
+       1060.7,
+       151.09
+      ],
+      "text": "98.000",
+      "ref": "schedule F3 / toc",
+      "confidence": 0.95
+     }
+    },
+    "BOF": {
+     "name": "bof",
+     "value": 97.5,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       989.3,
+       141.48,
+       1010.7,
+       151.09
+      ],
+      "text": "97.500",
+      "ref": "schedule F3 / bof",
+      "confidence": 0.95
+     }
+    },
+    "NGL": {
+     "name": "NGL",
+     "value": 99.5,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       835.0,
+       330.47,
+       887.34,
+       340.09
+      ],
+      "text": "NGL EL +99.500",
+      "ref": "level note",
+      "confidence": 0.9
+     }
+    }
+   },
+   "occurrences": [
+    {
+     "page": 0,
+     "bbox": [
+      74.57,
+      566.46,
+      145.43,
+      637.32
+     ],
+     "parent_mark": null
+    },
+    {
+     "page": 0,
+     "bbox": [
+      244.65,
+      566.46,
+      315.51,
+      637.32
+     ],
+     "parent_mark": null
+    },
+    {
+     "page": 0,
+     "bbox": [
+      414.72,
+      566.46,
+      485.59,
+      637.32
+     ],
+     "parent_mark": null
+    }
+   ],
+   "status": "QS_REVIEW",
+   "notes": [
+    "Plan outline vs schedule: MATCH"
+   ],
+   "confidence": 0.9
+  },
+  {
+   "uid": "YB-176148|P1@F1",
+   "drawing_no": "YB-176148",
+   "structure": "866-PR-009C",
+   "mark": "P1",
+   "element_type": "PEDESTAL (RECT)",
+   "parent_mark": "F1",
+   "nos": {
+    "name": "nos",
+    "value": 2.0,
+    "unit": "nr",
+    "source": {
+     "kind": "EXTRACTED",
+     "page": 0,
+     "bbox": null,
+     "text": "2 occurrences on plan",
+     "ref": "plan count",
+     "confidence": 0.95
+    }
+   },
+   "dims": {
+    "L": {
+     "name": "L",
+     "value": 0.6,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       856.66,
+       157.48,
+       868.34,
+       167.09
+      ],
+      "text": "600",
+      "ref": "schedule P1 / L",
+      "confidence": 0.95
+     }
+    },
+    "W": {
+     "name": "W",
+     "value": 0.6,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       901.66,
+       157.48,
+       913.34,
+       167.09
+      ],
+      "text": "600",
+      "ref": "schedule P1 / W",
+      "confidence": 0.95
+     }
+    },
+    "TOC": {
+     "name": "toc",
+     "value": 100.15,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       1037.35,
+       157.48,
+       1062.65,
+       167.09
+      ],
+      "text": "100.150",
+      "ref": "schedule P1 / toc",
+      "confidence": 0.95
+     }
+    },
+    "BOF": {
+     "name": "BOF",
+     "value": 98.0,
+     "unit": "m",
+     "source": {
+      "kind": "DERIVED",
+      "page": 0,
+      "bbox": [
+       993.0,
+       157.48,
+       1007.0,
+       167.09
+      ],
+      "text": "TOF",
+      "ref": "= TOC of parent F1 ('TOF' in schedule)",
+      "confidence": 0.9
+     }
+    },
+    "NGL": {
+     "name": "NGL",
+     "value": 99.5,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       835.0,
+       330.47,
+       887.34,
+       340.09
+      ],
+      "text": "NGL EL +99.500",
+      "ref": "level note",
+      "confidence": 0.9
+     }
+    }
+   },
+   "occurrences": [
+    {
+     "page": 0,
+     "bbox": [
+      101.5,
+      111.5,
+      118.5,
+      128.5
+     ],
+     "parent_mark": "F1"
+    },
+    {
+     "page": 0,
+     "bbox": [
+      101.5,
+      281.57,
+      118.5,
+      298.58
+     ],
+     "parent_mark": "F1"
+    }
+   ],
+   "status": "QS_REVIEW",
+   "notes": [
+    "Plan outline vs schedule: MATCH"
+   ],
+   "confidence": 0.9
+  },
+  {
+   "uid": "YB-176148|P1@F2",
+   "drawing_no": "YB-176148",
+   "structure": "866-PR-009C",
+   "mark": "P1",
+   "element_type": "PEDESTAL (RECT)",
+   "parent_mark": "F2",
+   "nos": {
+    "name": "nos",
+    "value": 1.0,
+    "unit": "nr",
+    "source": {
+     "kind": "EXTRACTED",
+     "page": 0,
+     "bbox": null,
+     "text": "1 occurrences on plan",
+     "ref": "plan count",
+     "confidence": 0.95
+    }
+   },
+   "dims": {
+    "L": {
+     "name": "L",
+     "value": 0.6,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       856.66,
+       157.48,
+       868.34,
+       167.09
+      ],
+      "text": "600",
+      "ref": "schedule P1 / L",
+      "confidence": 0.95
+     }
+    },
+    "W": {
+     "name": "W",
+     "value": 0.6,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       901.66,
+       157.48,
+       913.34,
+       167.09
+      ],
+      "text": "600",
+      "ref": "schedule P1 / W",
+      "confidence": 0.95
+     }
+    },
+    "TOC": {
+     "name": "toc",
+     "value": 100.15,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       1037.35,
+       157.48,
+       1062.65,
+       167.09
+      ],
+      "text": "100.150",
+      "ref": "schedule P1 / toc",
+      "confidence": 0.95
+     }
+    },
+    "BOF": {
+     "name": "BOF",
+     "value": 98.0,
+     "unit": "m",
+     "source": {
+      "kind": "DERIVED",
+      "page": 0,
+      "bbox": [
+       993.0,
+       157.48,
+       1007.0,
+       167.09
+      ],
+      "text": "TOF",
+      "ref": "= TOC of parent F2 ('TOF' in schedule)",
+      "confidence": 0.9
+     }
+    },
+    "NGL": {
+     "name": "NGL",
+     "value": 99.5,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       835.0,
+       330.47,
+       887.34,
+       340.09
+      ],
+      "text": "NGL EL +99.500",
+      "ref": "level note",
+      "confidence": 0.9
+     }
+    }
+   },
+   "occurrences": [
+    {
+     "page": 0,
+     "bbox": [
+      101.5,
+      451.65,
+      118.5,
+      468.66
+     ],
+     "parent_mark": "F2"
+    }
+   ],
+   "status": "QS_REVIEW",
+   "notes": [
+    "Plan outline vs schedule: MATCH"
+   ],
+   "confidence": 0.9
+  },
+  {
+   "uid": "YB-176148|P1@F3",
+   "drawing_no": "YB-176148",
+   "structure": "866-PR-009C",
+   "mark": "P1",
+   "element_type": "PEDESTAL (RECT)",
+   "parent_mark": "F3",
+   "nos": {
+    "name": "nos",
+    "value": 3.0,
+    "unit": "nr",
+    "source": {
+     "kind": "EXTRACTED",
+     "page": 0,
+     "bbox": null,
+     "text": "3 occurrences on plan",
+     "ref": "plan count",
+     "confidence": 0.95
+    }
+   },
+   "dims": {
+    "L": {
+     "name": "L",
+     "value": 0.6,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       856.66,
+       157.48,
+       868.34,
+       167.09
+      ],
+      "text": "600",
+      "ref": "schedule P1 / L",
+      "confidence": 0.95
+     }
+    },
+    "W": {
+     "name": "W",
+     "value": 0.6,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       901.66,
+       157.48,
+       913.34,
+       167.09
+      ],
+      "text": "600",
+      "ref": "schedule P1 / W",
+      "confidence": 0.95
+     }
+    },
+    "TOC": {
+     "name": "toc",
+     "value": 100.15,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       1037.35,
+       157.48,
+       1062.65,
+       167.09
+      ],
+      "text": "100.150",
+      "ref": "schedule P1 / toc",
+      "confidence": 0.95
+     }
+    },
+    "BOF": {
+     "name": "BOF",
+     "value": 98.0,
+     "unit": "m",
+     "source": {
+      "kind": "DERIVED",
+      "page": 0,
+      "bbox": [
+       993.0,
+       157.48,
+       1007.0,
+       167.09
+      ],
+      "text": "TOF",
+      "ref": "= TOC of parent F3 ('TOF' in schedule)",
+      "confidence": 0.9
+     }
+    },
+    "NGL": {
+     "name": "NGL",
+     "value": 99.5,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       835.0,
+       330.47,
+       887.34,
+       340.09
+      ],
+      "text": "NGL EL +99.500",
+      "ref": "level note",
+      "confidence": 0.9
+     }
+    }
+   },
+   "occurrences": [
+    {
+     "page": 0,
+     "bbox": [
+      101.5,
+      593.39,
+      118.5,
+      610.39
+     ],
+     "parent_mark": "F3"
+    },
+    {
+     "page": 0,
+     "bbox": [
+      271.57,
+      593.39,
+      288.58,
+      610.39
+     ],
+     "parent_mark": "F3"
+    },
+    {
+     "page": 0,
+     "bbox": [
+      441.65,
+      593.39,
+      458.66,
+      610.39
+     ],
+     "parent_mark": "F3"
+    }
+   ],
+   "status": "QS_REVIEW",
+   "notes": [
+    "Plan outline vs schedule: MATCH"
+   ],
+   "confidence": 0.9
+  },
+  {
+   "uid": "YB-176148|P2@F1",
+   "drawing_no": "YB-176148",
+   "structure": "866-PR-009C",
+   "mark": "P2",
+   "element_type": "PEDESTAL (RECT)",
+   "parent_mark": "F1",
+   "nos": {
+    "name": "nos",
+    "value": 4.0,
+    "unit": "nr",
+    "source": {
+     "kind": "EXTRACTED",
+     "page": 0,
+     "bbox": null,
+     "text": "4 occurrences on plan",
+     "ref": "plan count",
+     "confidence": 0.95
+    }
+   },
+   "dims": {
+    "L": {
+     "name": "L",
+     "value": 0.65,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       856.66,
+       173.48,
+       868.34,
+       183.09
+      ],
+      "text": "650",
+      "ref": "schedule P2 / L",
+      "confidence": 0.95
+     }
+    },
+    "W": {
+     "name": "W",
+     "value": 0.65,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       901.66,
+       173.48,
+       913.34,
+       183.09
+      ],
+      "text": "650",
+      "ref": "schedule P2 / W",
+      "confidence": 0.95
+     }
+    },
+    "TOC": {
+     "name": "toc",
+     "value": 100.15,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       1037.35,
+       173.48,
+       1062.65,
+       183.09
+      ],
+      "text": "100.150",
+      "ref": "schedule P2 / toc",
+      "confidence": 0.95
+     }
+    },
+    "BOF": {
+     "name": "BOF",
+     "value": 98.0,
+     "unit": "m",
+     "source": {
+      "kind": "DERIVED",
+      "page": 0,
+      "bbox": [
+       993.0,
+       173.48,
+       1007.0,
+       183.09
+      ],
+      "text": "TOF",
+      "ref": "= TOC of parent F1 ('TOF' in schedule)",
+      "confidence": 0.9
+     }
+    },
+    "NGL": {
+     "name": "NGL",
+     "value": 99.5,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       835.0,
+       330.47,
+       887.34,
+       340.09
+      ],
+      "text": "NGL EL +99.500",
+      "ref": "level note",
+      "confidence": 0.9
+     }
+    }
+   },
+   "occurrences": [
+    {
+     "page": 0,
+     "bbox": [
+      270.87,
+      110.79,
+      289.29,
+      129.21
+     ],
+     "parent_mark": "F1"
+    },
+    {
+     "page": 0,
+     "bbox": [
+      440.94,
+      110.79,
+      459.37,
+      129.21
+     ],
+     "parent_mark": "F1"
+    },
+    {
+     "page": 0,
+     "bbox": [
+      270.87,
+      280.87,
+      289.29,
+      299.29
+     ],
+     "parent_mark": "F1"
+    },
+    {
+     "page": 0,
+     "bbox": [
+      440.94,
+      280.87,
+      459.37,
+      299.29
+     ],
+     "parent_mark": "F1"
+    }
+   ],
+   "status": "QS_REVIEW",
+   "notes": [
+    "Plan outline vs schedule: MATCH"
+   ],
+   "confidence": 0.9
+  },
+  {
+   "uid": "YB-176148|P2@F2",
+   "drawing_no": "YB-176148",
+   "structure": "866-PR-009C",
+   "mark": "P2",
+   "element_type": "PEDESTAL (RECT)",
+   "parent_mark": "F2",
+   "nos": {
+    "name": "nos",
+    "value": 2.0,
+    "unit": "nr",
+    "source": {
+     "kind": "EXTRACTED",
+     "page": 0,
+     "bbox": null,
+     "text": "2 occurrences on plan",
+     "ref": "plan count",
+     "confidence": 0.95
+    }
+   },
+   "dims": {
+    "L": {
+     "name": "L",
+     "value": 0.65,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       856.66,
+       173.48,
+       868.34,
+       183.09
+      ],
+      "text": "650",
+      "ref": "schedule P2 / L",
+      "confidence": 0.95
+     }
+    },
+    "W": {
+     "name": "W",
+     "value": 0.65,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       901.66,
+       173.48,
+       913.34,
+       183.09
+      ],
+      "text": "650",
+      "ref": "schedule P2 / W",
+      "confidence": 0.95
+     }
+    },
+    "TOC": {
+     "name": "toc",
+     "value": 100.15,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       1037.35,
+       173.48,
+       1062.65,
+       183.09
+      ],
+      "text": "100.150",
+      "ref": "schedule P2 / toc",
+      "confidence": 0.95
+     }
+    },
+    "BOF": {
+     "name": "BOF",
+     "value": 98.0,
+     "unit": "m",
+     "source": {
+      "kind": "DERIVED",
+      "page": 0,
+      "bbox": [
+       993.0,
+       173.48,
+       1007.0,
+       183.09
+      ],
+      "text": "TOF",
+      "ref": "= TOC of parent F2 ('TOF' in schedule)",
+      "confidence": 0.9
+     }
+    },
+    "NGL": {
+     "name": "NGL",
+     "value": 99.5,
+     "unit": "m",
+     "source": {
+      "kind": "EXTRACTED",
+      "page": 0,
+      "bbox": [
+       835.0,
+       330.47,
+       887.34,
+       340.09
+      ],
+      "text": "NGL EL +99.500",
+      "ref": "level note",
+      "confidence": 0.9
+     }
+    }
+   },
+   "occurrences": [
+    {
+     "page": 0,
+     "bbox": [
+      270.87,
+      450.94,
+      289.29,
+      469.37
+     ],
+     "parent_mark": "F2"
+    },
+    {
+     "page": 0,
+     "bbox": [
+      440.94,
+      450.94,
+      459.37,
+      469.37
+     ],
+     "parent_mark": "F2"
+    }
+   ],
+   "status": "QS_REVIEW",
+   "notes": [
+    "Plan outline vs schedule: MATCH"
+   ],
+   "confidence": 0.9
+  }
+ ],
+ "quantities": [
+  {
+   "uid": "YB-176148|F1:EXC_0_3",
+   "element_uid": "YB-176148|F1",
+   "trade": "EXC_0_3",
+   "value": 133.632,
+   "unit": "m3",
+   "formula": "n x (L + 2(lean proj + work space)) x (W + 2(lean proj + work space)) x depth",
+   "substituted": "6 x 3.2 x 3.2 x 2.175;  depth = NGL 99.5 - (BOF 97.4 - lean 0.075) = 2.175",
+   "inputs": {
+    "n": 6.0,
+    "L": 3.0,
+    "W": 3.0,
+    "depth": 2.174999999999997,
+    "NGL": 99.5,
+    "BOF": 97.4
+   },
+   "rule_refs": [
+    "LEAN_PROJ=0.1 m (Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1))",
+    "WORK_SPACE=0.0 m (Workbook default (assumption))",
+    "SIDE_SLOPE=0.0 H:1V (Workbook default (assumption))",
+    "LEAN_THK=0.075 m (Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1))",
+    "EXC_BAND_1=3.0 m (Workbook default (assumption))",
+    "EXC_BAND_2=6.0 m (Workbook default (assumption))"
+   ],
+   "boq_code": "CW03EXFD_ATME0000U03",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F1:LEAN",
+   "element_uid": "YB-176148|F1",
+   "trade": "LEAN",
+   "value": 4.608,
+   "unit": "m3",
+   "formula": "n x (L + 2.proj) x (W + 2.proj) x lean thk",
+   "substituted": "6 x 3.2 x 3.2 x 0.075",
+   "inputs": {
+    "n": 6.0,
+    "L": 3.0,
+    "W": 3.0
+   },
+   "rule_refs": [
+    "LEAN_THK=0.075 m (Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1))",
+    "LEAN_PROJ=0.1 m (Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1))"
+   ],
+   "boq_code": "CW04LN_LNFN0005R10",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F1:PE",
+   "element_uid": "YB-176148|F1",
+   "trade": "PE",
+   "value": 61.44,
+   "unit": "m2",
+   "formula": "n x lean plan area (or element plan area if no lean)",
+   "substituted": "6 x 10.24",
+   "inputs": {
+    "n": 6.0
+   },
+   "rule_refs": [
+    "LEAN_PROJ=0.1 m (Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1))"
+   ],
+   "boq_code": "CW04STTR_PS000100S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F1:CONC_F",
+   "element_uid": "YB-176148|F1",
+   "trade": "CONC_F",
+   "value": 32.4,
+   "unit": "m3",
+   "formula": "n x plan area x H",
+   "substituted": "6 x 3 x 3 x 0.6;  H = T = 0.6",
+   "inputs": {
+    "n": 6.0,
+    "L": 3.0,
+    "W": 3.0,
+    "H": 0.6
+   },
+   "rule_refs": [],
+   "boq_code": "CW04CO30_FD000000S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F1:FW_F",
+   "element_uid": "YB-176148|F1",
+   "trade": "FW_F",
+   "value": 43.2,
+   "unit": "m2",
+   "formula": "n x (perimeter x H)",
+   "substituted": "6 x (12 x 0.6)",
+   "inputs": {
+    "n": 6.0,
+    "perimeter": 12.0,
+    "H": 0.6
+   },
+   "rule_refs": [],
+   "boq_code": "CW04FWSI_FD000100S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F1:BACKFILL",
+   "element_uid": "YB-176148|F1",
+   "trade": "BACKFILL",
+   "value": 93.009,
+   "unit": "m3",
+   "formula": "excavation - lean - element below NGL - children below NGL",
+   "substituted": "133.632 - 4.608 - 32.4 - 3.615",
+   "inputs": {
+    "children_bg": 3.615
+   },
+   "rule_refs": [],
+   "boq_code": "CW03BKFD_EM000100S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F1:DISPOSAL",
+   "element_uid": "YB-176148|F1",
+   "trade": "DISPOSAL",
+   "value": 40.623,
+   "unit": "m3",
+   "formula": "excavation - backfill",
+   "substituted": "133.632 - 93.009",
+   "inputs": {},
+   "rule_refs": [
+    "DISPOSAL_BASIS=EXC-BF (Workbook default (assumption))"
+   ],
+   "boq_code": "CW03TR_OU000000S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F1:UG_COAT",
+   "element_uid": "YB-176148|F1",
+   "trade": "UG_COAT",
+   "value": 94.79,
+   "unit": "m2",
+   "formula": "n x perimeter x height below NGL + exposed top (plan - children footprint, if top below NGL)",
+   "substituted": "6 x 12 x 0.6 + 51.59",
+   "inputs": {},
+   "rule_refs": [],
+   "boq_code": "CW04STTR_002000S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F1:REBAR",
+   "element_uid": "YB-176148|F1",
+   "trade": "REBAR",
+   "value": 2916.0,
+   "unit": "kg",
+   "formula": "concrete x rebar density (ESTIMATE - replace with BBS)",
+   "substituted": "32.4 x 90",
+   "inputs": {},
+   "rule_refs": [
+    "ELEMENT_LIB rebar density (assumption)"
+   ],
+   "boq_code": "CW04RB_SI000200S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F2:EXC_0_3",
+   "element_uid": "YB-176148|F2",
+   "trade": "EXC_0_3",
+   "value": 50.796,
+   "unit": "m3",
+   "formula": "n x (L + 2(lean proj + work space)) x (W + 2(lean proj + work space)) x depth",
+   "substituted": "3 x 3.4 x 2.4 x 2.075;  depth = NGL 99.5 - (BOF 97.5 - lean 0.075) = 2.075",
+   "inputs": {
+    "n": 3.0,
+    "L": 3.2,
+    "W": 2.2,
+    "depth": 2.075000000000003,
+    "NGL": 99.5,
+    "BOF": 97.5
+   },
+   "rule_refs": [
+    "LEAN_PROJ=0.1 m (Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1))",
+    "WORK_SPACE=0.0 m (Workbook default (assumption))",
+    "SIDE_SLOPE=0.0 H:1V (Workbook default (assumption))",
+    "LEAN_THK=0.075 m (Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1))",
+    "EXC_BAND_1=3.0 m (Workbook default (assumption))",
+    "EXC_BAND_2=6.0 m (Workbook default (assumption))"
+   ],
+   "boq_code": "CW03EXFD_ATME0000U03",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F2:LEAN",
+   "element_uid": "YB-176148|F2",
+   "trade": "LEAN",
+   "value": 1.836,
+   "unit": "m3",
+   "formula": "n x (L + 2.proj) x (W + 2.proj) x lean thk",
+   "substituted": "3 x 3.4 x 2.4 x 0.075",
+   "inputs": {
+    "n": 3.0,
+    "L": 3.2,
+    "W": 2.2
+   },
+   "rule_refs": [
+    "LEAN_THK=0.075 m (Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1))",
+    "LEAN_PROJ=0.1 m (Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1))"
+   ],
+   "boq_code": "CW04LN_LNFN0005R10",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F2:PE",
+   "element_uid": "YB-176148|F2",
+   "trade": "PE",
+   "value": 24.48,
+   "unit": "m2",
+   "formula": "n x lean plan area (or element plan area if no lean)",
+   "substituted": "3 x 8.16",
+   "inputs": {
+    "n": 3.0
+   },
+   "rule_refs": [
+    "LEAN_PROJ=0.1 m (Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1))"
+   ],
+   "boq_code": "CW04STTR_PS000100S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F2:CONC_F",
+   "element_uid": "YB-176148|F2",
+   "trade": "CONC_F",
+   "value": 10.56,
+   "unit": "m3",
+   "formula": "n x plan area x H",
+   "substituted": "3 x 3.2 x 2.2 x 0.5;  H = T = 0.5",
+   "inputs": {
+    "n": 3.0,
+    "L": 3.2,
+    "W": 2.2,
+    "H": 0.5
+   },
+   "rule_refs": [],
+   "boq_code": "CW04CO30_FD000000S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F2:FW_F",
+   "element_uid": "YB-176148|F2",
+   "trade": "FW_F",
+   "value": 16.2,
+   "unit": "m2",
+   "formula": "n x (perimeter x H)",
+   "substituted": "3 x (10.8 x 0.5)",
+   "inputs": {
+    "n": 3.0,
+    "perimeter": 10.8,
+    "H": 0.5
+   },
+   "rule_refs": [],
+   "boq_code": "CW04FWSI_FD000100S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F2:BACKFILL",
+   "element_uid": "YB-176148|F2",
+   "trade": "BACKFILL",
+   "value": 36.592,
+   "unit": "m3",
+   "formula": "excavation - lean - element below NGL - children below NGL",
+   "substituted": "50.796 - 1.836 - 10.56 - 1.808",
+   "inputs": {
+    "children_bg": 1.808
+   },
+   "rule_refs": [],
+   "boq_code": "CW03BKFD_EM000100S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F2:DISPOSAL",
+   "element_uid": "YB-176148|F2",
+   "trade": "DISPOSAL",
+   "value": 14.204,
+   "unit": "m3",
+   "formula": "excavation - backfill",
+   "substituted": "50.796 - 36.592",
+   "inputs": {},
+   "rule_refs": [
+    "DISPOSAL_BASIS=EXC-BF (Workbook default (assumption))"
+   ],
+   "boq_code": "CW03TR_OU000000S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F2:UG_COAT",
+   "element_uid": "YB-176148|F2",
+   "trade": "UG_COAT",
+   "value": 36.115,
+   "unit": "m2",
+   "formula": "n x perimeter x height below NGL + exposed top (plan - children footprint, if top below NGL)",
+   "substituted": "3 x 10.8 x 0.5 + 19.915",
+   "inputs": {},
+   "rule_refs": [],
+   "boq_code": "CW04STTR_002000S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F2:REBAR",
+   "element_uid": "YB-176148|F2",
+   "trade": "REBAR",
+   "value": 950.4,
+   "unit": "kg",
+   "formula": "concrete x rebar density (ESTIMATE - replace with BBS)",
+   "substituted": "10.56 x 90",
+   "inputs": {},
+   "rule_refs": [
+    "ELEMENT_LIB rebar density (assumption)"
+   ],
+   "boq_code": "CW04RB_SI000200S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F3:EXC_0_3",
+   "element_uid": "YB-176148|F3",
+   "trade": "EXC_0_3",
+   "value": 45.38,
+   "unit": "m3",
+   "formula": "n x (L + 2(lean proj + work space)) x (W + 2(lean proj + work space)) x depth",
+   "substituted": "3 x 2.7 x 2.7 x 2.075;  depth = NGL 99.5 - (BOF 97.5 - lean 0.075) = 2.075",
+   "inputs": {
+    "n": 3.0,
+    "L": 2.5,
+    "W": 2.5,
+    "depth": 2.075000000000003,
+    "NGL": 99.5,
+    "BOF": 97.5
+   },
+   "rule_refs": [
+    "LEAN_PROJ=0.1 m (Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1))",
+    "WORK_SPACE=0.0 m (Workbook default (assumption))",
+    "SIDE_SLOPE=0.0 H:1V (Workbook default (assumption))",
+    "LEAN_THK=0.075 m (Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1))",
+    "EXC_BAND_1=3.0 m (Workbook default (assumption))",
+    "EXC_BAND_2=6.0 m (Workbook default (assumption))"
+   ],
+   "boq_code": "CW03EXFD_ATME0000U03",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F3:LEAN",
+   "element_uid": "YB-176148|F3",
+   "trade": "LEAN",
+   "value": 1.64,
+   "unit": "m3",
+   "formula": "n x (L + 2.proj) x (W + 2.proj) x lean thk",
+   "substituted": "3 x 2.7 x 2.7 x 0.075",
+   "inputs": {
+    "n": 3.0,
+    "L": 2.5,
+    "W": 2.5
+   },
+   "rule_refs": [
+    "LEAN_THK=0.075 m (Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1))",
+    "LEAN_PROJ=0.1 m (Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1))"
+   ],
+   "boq_code": "CW04LN_LNFN0005R10",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F3:PE",
+   "element_uid": "YB-176148|F3",
+   "trade": "PE",
+   "value": 21.87,
+   "unit": "m2",
+   "formula": "n x lean plan area (or element plan area if no lean)",
+   "substituted": "3 x 7.29",
+   "inputs": {
+    "n": 3.0
+   },
+   "rule_refs": [
+    "LEAN_PROJ=0.1 m (Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1))"
+   ],
+   "boq_code": "CW04STTR_PS000100S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F3:CONC_F",
+   "element_uid": "YB-176148|F3",
+   "trade": "CONC_F",
+   "value": 9.375,
+   "unit": "m3",
+   "formula": "n x plan area x H",
+   "substituted": "3 x 2.5 x 2.5 x 0.5;  H = T = 0.5",
+   "inputs": {
+    "n": 3.0,
+    "L": 2.5,
+    "W": 2.5,
+    "H": 0.5
+   },
+   "rule_refs": [],
+   "boq_code": "CW04CO30_FD000000S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F3:FW_F",
+   "element_uid": "YB-176148|F3",
+   "trade": "FW_F",
+   "value": 15.0,
+   "unit": "m2",
+   "formula": "n x (perimeter x H)",
+   "substituted": "3 x (10 x 0.5)",
+   "inputs": {
+    "n": 3.0,
+    "perimeter": 10.0,
+    "H": 0.5
+   },
+   "rule_refs": [],
+   "boq_code": "CW04FWSI_FD000100S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F3:BACKFILL",
+   "element_uid": "YB-176148|F3",
+   "trade": "BACKFILL",
+   "value": 32.745,
+   "unit": "m3",
+   "formula": "excavation - lean - element below NGL - children below NGL",
+   "substituted": "45.38 - 1.64 - 9.375 - 1.62",
+   "inputs": {
+    "children_bg": 1.62
+   },
+   "rule_refs": [],
+   "boq_code": "CW03BKFD_EM000100S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F3:DISPOSAL",
+   "element_uid": "YB-176148|F3",
+   "trade": "DISPOSAL",
+   "value": 12.635,
+   "unit": "m3",
+   "formula": "excavation - backfill",
+   "substituted": "45.38 - 32.745",
+   "inputs": {},
+   "rule_refs": [
+    "DISPOSAL_BASIS=EXC-BF (Workbook default (assumption))"
+   ],
+   "boq_code": "CW03TR_OU000000S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F3:UG_COAT",
+   "element_uid": "YB-176148|F3",
+   "trade": "UG_COAT",
+   "value": 32.67,
+   "unit": "m2",
+   "formula": "n x perimeter x height below NGL + exposed top (plan - children footprint, if top below NGL)",
+   "substituted": "3 x 10 x 0.5 + 17.67",
+   "inputs": {},
+   "rule_refs": [],
+   "boq_code": "CW04STTR_002000S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|F3:REBAR",
+   "element_uid": "YB-176148|F3",
+   "trade": "REBAR",
+   "value": 843.8,
+   "unit": "kg",
+   "formula": "concrete x rebar density (ESTIMATE - replace with BBS)",
+   "substituted": "9.375 x 90",
+   "inputs": {},
+   "rule_refs": [
+    "ELEMENT_LIB rebar density (assumption)"
+   ],
+   "boq_code": "CW04RB_SI000200S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|P1@F1:CONC_E",
+   "element_uid": "YB-176148|P1@F1",
+   "trade": "CONC_E",
+   "value": 1.548,
+   "unit": "m3",
+   "formula": "n x plan area x H",
+   "substituted": "2 x 0.6 x 0.6 x 2.15;  H = TOC-BOF = 2.15",
+   "inputs": {
+    "n": 2.0,
+    "L": 0.6,
+    "W": 0.6,
+    "H": 2.1500000000000057
+   },
+   "rule_refs": [],
+   "boq_code": "CW04CO30_EL000000S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|P1@F1:FW_P",
+   "element_uid": "YB-176148|P1@F1",
+   "trade": "FW_P",
+   "value": 10.32,
+   "unit": "m2",
+   "formula": "n x (perimeter x H)",
+   "substituted": "2 x (2.4 x 2.15)",
+   "inputs": {
+    "n": 2.0,
+    "perimeter": 2.4,
+    "H": 2.1500000000000057
+   },
+   "rule_refs": [],
+   "boq_code": "CW04FWSI_PI000100S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|P1@F1:UG_COAT",
+   "element_uid": "YB-176148|P1@F1",
+   "trade": "UG_COAT",
+   "value": 7.2,
+   "unit": "m2",
+   "formula": "n x perimeter x height below NGL + exposed top (plan - children footprint, if top below NGL)",
+   "substituted": "2 x 2.4 x 1.5 + 0",
+   "inputs": {},
+   "rule_refs": [],
+   "boq_code": "CW04STTR_002000S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|P1@F1:REBAR",
+   "element_uid": "YB-176148|P1@F1",
+   "trade": "REBAR",
+   "value": 232.2,
+   "unit": "kg",
+   "formula": "concrete x rebar density (ESTIMATE - replace with BBS)",
+   "substituted": "1.548 x 150",
+   "inputs": {},
+   "rule_refs": [
+    "ELEMENT_LIB rebar density (assumption)"
+   ],
+   "boq_code": "CW04RB_SI000200S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|P1@F2:CONC_E",
+   "element_uid": "YB-176148|P1@F2",
+   "trade": "CONC_E",
+   "value": 0.774,
+   "unit": "m3",
+   "formula": "n x plan area x H",
+   "substituted": "1 x 0.6 x 0.6 x 2.15;  H = TOC-BOF = 2.15",
+   "inputs": {
+    "n": 1.0,
+    "L": 0.6,
+    "W": 0.6,
+    "H": 2.1500000000000057
+   },
+   "rule_refs": [],
+   "boq_code": "CW04CO30_EL000000S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|P1@F2:FW_P",
+   "element_uid": "YB-176148|P1@F2",
+   "trade": "FW_P",
+   "value": 5.16,
+   "unit": "m2",
+   "formula": "n x (perimeter x H)",
+   "substituted": "1 x (2.4 x 2.15)",
+   "inputs": {
+    "n": 1.0,
+    "perimeter": 2.4,
+    "H": 2.1500000000000057
+   },
+   "rule_refs": [],
+   "boq_code": "CW04FWSI_PI000100S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|P1@F2:UG_COAT",
+   "element_uid": "YB-176148|P1@F2",
+   "trade": "UG_COAT",
+   "value": 3.6,
+   "unit": "m2",
+   "formula": "n x perimeter x height below NGL + exposed top (plan - children footprint, if top below NGL)",
+   "substituted": "1 x 2.4 x 1.5 + 0",
+   "inputs": {},
+   "rule_refs": [],
+   "boq_code": "CW04STTR_002000S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|P1@F2:REBAR",
+   "element_uid": "YB-176148|P1@F2",
+   "trade": "REBAR",
+   "value": 116.1,
+   "unit": "kg",
+   "formula": "concrete x rebar density (ESTIMATE - replace with BBS)",
+   "substituted": "0.774 x 150",
+   "inputs": {},
+   "rule_refs": [
+    "ELEMENT_LIB rebar density (assumption)"
+   ],
+   "boq_code": "CW04RB_SI000200S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|P1@F3:CONC_E",
+   "element_uid": "YB-176148|P1@F3",
+   "trade": "CONC_E",
+   "value": 2.322,
+   "unit": "m3",
+   "formula": "n x plan area x H",
+   "substituted": "3 x 0.6 x 0.6 x 2.15;  H = TOC-BOF = 2.15",
+   "inputs": {
+    "n": 3.0,
+    "L": 0.6,
+    "W": 0.6,
+    "H": 2.1500000000000057
+   },
+   "rule_refs": [],
+   "boq_code": "CW04CO30_EL000000S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|P1@F3:FW_P",
+   "element_uid": "YB-176148|P1@F3",
+   "trade": "FW_P",
+   "value": 15.48,
+   "unit": "m2",
+   "formula": "n x (perimeter x H)",
+   "substituted": "3 x (2.4 x 2.15)",
+   "inputs": {
+    "n": 3.0,
+    "perimeter": 2.4,
+    "H": 2.1500000000000057
+   },
+   "rule_refs": [],
+   "boq_code": "CW04FWSI_PI000100S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|P1@F3:UG_COAT",
+   "element_uid": "YB-176148|P1@F3",
+   "trade": "UG_COAT",
+   "value": 10.8,
+   "unit": "m2",
+   "formula": "n x perimeter x height below NGL + exposed top (plan - children footprint, if top below NGL)",
+   "substituted": "3 x 2.4 x 1.5 + 0",
+   "inputs": {},
+   "rule_refs": [],
+   "boq_code": "CW04STTR_002000S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|P1@F3:REBAR",
+   "element_uid": "YB-176148|P1@F3",
+   "trade": "REBAR",
+   "value": 348.3,
+   "unit": "kg",
+   "formula": "concrete x rebar density (ESTIMATE - replace with BBS)",
+   "substituted": "2.322 x 150",
+   "inputs": {},
+   "rule_refs": [
+    "ELEMENT_LIB rebar density (assumption)"
+   ],
+   "boq_code": "CW04RB_SI000200S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|P2@F1:CONC_E",
+   "element_uid": "YB-176148|P2@F1",
+   "trade": "CONC_E",
+   "value": 3.634,
+   "unit": "m3",
+   "formula": "n x plan area x H",
+   "substituted": "4 x 0.65 x 0.65 x 2.15;  H = TOC-BOF = 2.15",
+   "inputs": {
+    "n": 4.0,
+    "L": 0.65,
+    "W": 0.65,
+    "H": 2.1500000000000057
+   },
+   "rule_refs": [],
+   "boq_code": "CW04CO30_EL000000S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|P2@F1:FW_P",
+   "element_uid": "YB-176148|P2@F1",
+   "trade": "FW_P",
+   "value": 22.36,
+   "unit": "m2",
+   "formula": "n x (perimeter x H)",
+   "substituted": "4 x (2.6 x 2.15)",
+   "inputs": {
+    "n": 4.0,
+    "perimeter": 2.6,
+    "H": 2.1500000000000057
+   },
+   "rule_refs": [],
+   "boq_code": "CW04FWSI_PI000100S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|P2@F1:UG_COAT",
+   "element_uid": "YB-176148|P2@F1",
+   "trade": "UG_COAT",
+   "value": 15.6,
+   "unit": "m2",
+   "formula": "n x perimeter x height below NGL + exposed top (plan - children footprint, if top below NGL)",
+   "substituted": "4 x 2.6 x 1.5 + 0",
+   "inputs": {},
+   "rule_refs": [],
+   "boq_code": "CW04STTR_002000S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|P2@F1:REBAR",
+   "element_uid": "YB-176148|P2@F1",
+   "trade": "REBAR",
+   "value": 545.1,
+   "unit": "kg",
+   "formula": "concrete x rebar density (ESTIMATE - replace with BBS)",
+   "substituted": "3.634 x 150",
+   "inputs": {},
+   "rule_refs": [
+    "ELEMENT_LIB rebar density (assumption)"
+   ],
+   "boq_code": "CW04RB_SI000200S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|P2@F2:CONC_E",
+   "element_uid": "YB-176148|P2@F2",
+   "trade": "CONC_E",
+   "value": 1.817,
+   "unit": "m3",
+   "formula": "n x plan area x H",
+   "substituted": "2 x 0.65 x 0.65 x 2.15;  H = TOC-BOF = 2.15",
+   "inputs": {
+    "n": 2.0,
+    "L": 0.65,
+    "W": 0.65,
+    "H": 2.1500000000000057
+   },
+   "rule_refs": [],
+   "boq_code": "CW04CO30_EL000000S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|P2@F2:FW_P",
+   "element_uid": "YB-176148|P2@F2",
+   "trade": "FW_P",
+   "value": 11.18,
+   "unit": "m2",
+   "formula": "n x (perimeter x H)",
+   "substituted": "2 x (2.6 x 2.15)",
+   "inputs": {
+    "n": 2.0,
+    "perimeter": 2.6,
+    "H": 2.1500000000000057
+   },
+   "rule_refs": [],
+   "boq_code": "CW04FWSI_PI000100S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|P2@F2:UG_COAT",
+   "element_uid": "YB-176148|P2@F2",
+   "trade": "UG_COAT",
+   "value": 7.8,
+   "unit": "m2",
+   "formula": "n x perimeter x height below NGL + exposed top (plan - children footprint, if top below NGL)",
+   "substituted": "2 x 2.6 x 1.5 + 0",
+   "inputs": {},
+   "rule_refs": [],
+   "boq_code": "CW04STTR_002000S",
+   "status": "QS_REVIEW"
+  },
+  {
+   "uid": "YB-176148|P2@F2:REBAR",
+   "element_uid": "YB-176148|P2@F2",
+   "trade": "REBAR",
+   "value": 272.6,
+   "unit": "kg",
+   "formula": "concrete x rebar density (ESTIMATE - replace with BBS)",
+   "substituted": "1.817 x 150",
+   "inputs": {},
+   "rule_refs": [
+    "ELEMENT_LIB rebar density (assumption)"
+   ],
+   "boq_code": "CW04RB_SI000200S",
+   "status": "QS_REVIEW"
+  }
+ ],
+ "issues": [
+  {
+   "severity": "INFO",
+   "code": "REBAR_EST",
+   "message": "F1: rebar is an estimate - no BBS weight given",
+   "element_uid": "YB-176148|F1",
+   "page": null,
+   "bbox": null
+  },
+  {
+   "severity": "INFO",
+   "code": "REBAR_EST",
+   "message": "F2: rebar is an estimate - no BBS weight given",
+   "element_uid": "YB-176148|F2",
+   "page": null,
+   "bbox": null
+  },
+  {
+   "severity": "INFO",
+   "code": "REBAR_EST",
+   "message": "F3: rebar is an estimate - no BBS weight given",
+   "element_uid": "YB-176148|F3",
+   "page": null,
+   "bbox": null
+  },
+  {
+   "severity": "INFO",
+   "code": "REBAR_EST",
+   "message": "P1: rebar is an estimate - no BBS weight given",
+   "element_uid": "YB-176148|P1@F1",
+   "page": null,
+   "bbox": null
+  },
+  {
+   "severity": "INFO",
+   "code": "REBAR_EST",
+   "message": "P1: rebar is an estimate - no BBS weight given",
+   "element_uid": "YB-176148|P1@F2",
+   "page": null,
+   "bbox": null
+  },
+  {
+   "severity": "INFO",
+   "code": "REBAR_EST",
+   "message": "P1: rebar is an estimate - no BBS weight given",
+   "element_uid": "YB-176148|P1@F3",
+   "page": null,
+   "bbox": null
+  },
+  {
+   "severity": "INFO",
+   "code": "REBAR_EST",
+   "message": "P2: rebar is an estimate - no BBS weight given",
+   "element_uid": "YB-176148|P2@F1",
+   "page": null,
+   "bbox": null
+  },
+  {
+   "severity": "INFO",
+   "code": "REBAR_EST",
+   "message": "P2: rebar is an estimate - no BBS weight given",
+   "element_uid": "YB-176148|P2@F2",
+   "page": null,
+   "bbox": null
+  }
+ ],
+ "totals": {
+  "EXC_0_3": 229.808,
+  "LEAN": 8.084,
+  "PE": 107.79,
+  "CONC_F": 52.335,
+  "FW_F": 74.4,
+  "BACKFILL": 162.346,
+  "DISPOSAL": 67.462,
+  "UG_COAT": 208.575,
+  "REBAR": 6224.5,
+  "CONC_E": 10.095,
+  "FW_P": 64.5
+ },
+ "by_structure": {
+  "866-PR-009C": {
+   "EXC_0_3": 229.808,
+   "LEAN": 8.084,
+   "PE": 107.79,
+   "CONC_F": 52.335,
+   "FW_F": 74.4,
+   "BACKFILL": 162.346,
+   "DISPOSAL": 67.462,
+   "UG_COAT": 208.575,
+   "REBAR": 6224.5,
+   "CONC_E": 10.095,
+   "FW_P": 64.5
+  }
+ },
+ "workflow": [
+  "AI_DETECTED",
+  "CALCULATED",
+  "QS_REVIEW",
+  "QS_VERIFIED",
+  "APPROVED",
+  "REJECTED"
+ ],
+ "audit": [
+  {
+   "at": "2026-12-17T11:53:42Z",
+   "event": "PROCESSED",
+   "by": "qto-ai 0.2.0",
+   "detail": "8 elements, 47 quantities, 8 issues"
+  }
+ ]
+}
