@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 — 2026-12-17
+- **Private studio**: one Next.js server forwards `/qto/*` to the engine on the same machine (`QTOAI_ENGINE`), so the engine port is never exposed. CORS is off unless `QTOAI_CORS` is set.
+- GitHub Codespaces setup (`.devcontainer/`): create a codespace and the studio opens on a private port 3000. Windows one-click: `scripts/studio_windows.bat`.
+- Drawings and results stay in `data/` on that machine (git-ignored, never pushed).
+- UI: boot sequence, **＋ Add drawing** button and drag-and-drop anywhere, processing hologram, PRIVATE STUDIO badge, tidier header.
+
 ## 0.3.0 — 2026-12-17
 **Engine**
 - Tecnicas Reunidas drawing profile (`tr_profile.py`): slab table (SLAB TYPE / EL.(BOC) / THICKNESS Hf), plinth schedule (count, anchor bolts), TOC / FFL / F.G.L levels, plan scale, slab / plinth outlines, beams from rectangles or parallel line pairs, snapping to plan dimension strings (never silently: unmatched sizes are rounded to 5 mm and noted).

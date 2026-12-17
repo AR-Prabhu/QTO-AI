@@ -21,7 +21,9 @@ DATA = os.environ.get("QTOAI_DATA", os.path.join(ROOT, "data"))
 MAX_MB = int(os.environ.get("QTOAI_MAX_MB", "200"))
 ALLOWED = {".pdf", ".dxf", ".dwg"}
 app = FastAPI(title="QTO-AI", version="0.3.0")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+_ORIG = [o for o in os.environ.get("QTOAI_CORS", "").split(",") if o]   # empty = same-origin only (private studio)
+if _ORIG:
+    app.add_middleware(CORSMiddleware, allow_origins=_ORIG, allow_methods=["*"], allow_headers=["*"])
 _lock = threading.Lock()
 
 

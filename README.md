@@ -8,6 +8,15 @@ read from, every quantity keeps its formula, and nothing becomes "approved" unti
 
 ![QTO-AI v0.3](docs/ui_v0.3.png)
 
+## Run your private studio (add your own drawings)
+Your drawings are confidential: they are processed only on a machine you control and stored in `data/` (never committed).
+
+**GitHub Codespaces (any browser):** repo → *Code* → *Codespaces* → *Create codespace on main*. First start installs everything (~5 min) and opens **QTO-AI Studio** on port 3000 (private to your GitHub login). Use **＋ Add drawing** or drag & drop PDFs. Stop the codespace when done.
+
+**Your own Windows PC:** install Python 3.11+ and Node 20+, then double-click `scripts/studio_windows.bat`.
+
+**Linux/macOS:** `bash scripts/setup.sh && bash scripts/studio.sh` → http://localhost:3000
+
 ## New in v0.3
 - Tecnicas Reunidas-style sheet profile (slab table, plinth schedule, beams, levels across sheets) tested on real pipe-rack foundation drawings against a manual QS take-off (results kept private).
 - AG coating, select fill, NS grout, anchor bolts; project `BOQ_MAP` / `EXCLUDE_TRADES` rules.

@@ -40,12 +40,15 @@ export default function Home() {
   const [scan, setScan] = useState(0);
   const [pal, setPal] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const [boot, setBoot] = useState(true);
+  const [dropOn, setDropOn] = useState(false);
+  const [addInfo, setAddInfo] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; l: number; t: number } | null>(null);
 
   useEffect(() => { setJob(new URLSearchParams(window.location.search).get("job")); listJobs().then(setJobs); }, []);
   useEffect(() => { loadJob(job).then(d => { setData(d); setSel(d?.ledger.elements[0]?.uid ?? null); setScan(s => s + 1); }); }, [job]);
-  useEffect(() => { const i = setInterval(() => setTick(t => t + 1), 3800); return () => clearInterval(i); }, []);
+  useEffect(() => { const i = setInterval(() => setTick(t => t + 1), 3800); const b = setTimeout(() => setBoot(false), 2300); return () => { clearInterval(i); clearTimeout(b); }; }, []);
   useEffect(() => {
     const k = (ev: KeyboardEvent) => {
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") { ev.preventDefault(); setPal(p => p === null ? "" : null); }
@@ -135,6 +138,7 @@ export default function Home() {
     if (b) { scrollTo(b.x, b.y); setFlash(e.uid); setTimeout(() => setFlash(null), 2200); }
   };
 
+  const onDrop = (ev: React.DragEvent) => { ev.preventDefault(); setDropOn(false); if (API) onUpload(ev.dataTransfer.files); else setAddInfo(true); };
   if (!L || !kpi) return <main className="loading">Loading ledger… {API ? `(API ${API})` : "(demo)"}</main>;
   const d0 = L.drawings[0];
   const meta = L.meta?.[0] || {};
@@ -161,7 +165,18 @@ export default function Home() {
   const missing = L.elements.flatMap(e => Object.values(e.dims).filter(d => d.source.kind === "ASSUMED" || d.value === null).map(d => ({ e, d })));
 
   return (
-    <main className="app">
+    <main className="app" onDragOver={e => { e.preventDefault(); setDropOn(true); }} onDragLeave={e => { if (e.currentTarget === e.target) setDropOn(false); }} onDrop={onDrop}>
+      {boot && <div className="boot"><div className="bootcore"><div className="orb"><i /><i /><i /></div><b>QTO-AI</b>
+        <div className="bootlines">{["Loading drawing intelligence", "Reading schedules & levels", "Building digital twin", "Ready for QS review"].map((t, i) =>
+          <span key={t} style={{ animationDelay: `${0.3 + i * 0.42}s` }}>✓ {t}</span>)}</div></div></div>}
+      {dropOn && <div className="dropzone"><div className="holo"><div className="sheet" /><b>Drop drawing PDF / DXF / DWG</b><small>{API ? "processed privately on your studio" : "needs the private studio (see Add drawing)"}</small></div></div>}
+      {addInfo && <div className="palette" onClick={() => setAddInfo(false)}><div className="pbox info" onClick={e => e.stopPropagation()}>
+        <h3>Add your own drawings</h3>
+        <p>This file is the demo viewer. To add drawings, open your <b>private studio</b>: your PDFs are processed only on your own machine or your own GitHub Codespace, never in a public place.</p>
+        <ol><li>GitHub → your repo <b>qto-ai</b> → Code → Codespaces → <b>Create codespace on main</b> (first start ~5 min).</li>
+          <li>The studio opens by itself on port 3000 → <b>Add drawing</b> or drag &amp; drop PDFs.</li>
+          <li>Or on your own Windows PC: run <code>scripts\studio_windows.bat</code>.</li></ol>
+        <button className="btn" onClick={() => setAddInfo(false)}>OK</button></div></div>}
       <header className="top">
         <div className="brand"><div className="logo"><span /></div><b>QTO-AI</b><span>AI measures · Engine calculates · QS verifies</span></div>
         <div className="dwg">
@@ -174,8 +189,9 @@ export default function Home() {
             {API && <option value="" disabled>Select processed drawing</option>}
             {jobs.map(j => <option key={j.job} value={j.job}>{j.drawing_no ? `${j.drawing_no} rev ${j.revision} · ${j.revision_status ?? ""} · ` : ""}{j.file}</option>)}
           </select>
-          {API ? <label className="btn">Upload drawings<input type="file" multiple accept=".pdf,.dxf,.dwg" hidden onChange={e => onUpload(e.target.files)} /></label>
-            : <span className="pill" title="Results produced by the engine for the bundled synthetic test drawings">DEMO · engine output</span>}
+          {API ? <label className="btn add">＋ Add drawing<input type="file" multiple accept=".pdf,.dxf,.dwg" hidden onChange={e => onUpload(e.target.files)} /></label>
+            : <><button className="btn add" onClick={() => setAddInfo(true)}>＋ Add drawing</button><span className="pill" title="Results produced by the engine for the bundled synthetic test drawings">DEMO</span></>}
+          {API && <span className="pill priv" title="Engine runs on this machine only; drawings stay in its data folder">🔒 PRIVATE STUDIO</span>}
           <button className="btn ghost" onClick={() => setPal("")} title="Command palette">⌘K</button>
           <a className="btn ghost" href={data!.excel}>Excel</a>
           {data!.pdf && <a className="btn ghost" href={data!.pdf} target="_blank">Marked-up PDF</a>}
@@ -189,6 +205,7 @@ export default function Home() {
             onKeyDown={e => { if (e.key === "Enter" && palItems[0]) { palItems[0].go(); setPal(null); } }} />
           {palItems.map(x => <div key={x.k} className="pit" onClick={() => { x.go(); setPal(null); }}>{x.t}</div>)}
         </div></div>)}
+      {proc && proc.state !== "DONE" && proc.state !== "FAILED" && <div className="procholo"><div className="sheet scan" /><b>{proc.file}</b><span>{proc.stage || proc.state}…</span></div>}
       {proc && (<section className="proc">
         <b>{proc.file}</b>
         {STAGES.map(s => {
