@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 — 2026-12-17
+- **Theme toggle**: Dark Cyber ↔ Executive Light / Titanium-Gold (ivory #FAF8F5, white cards, navy #0F2342, gold #B8860B/#C59B27), print / PDF styles for boardroom use. Choice remembered in the browser.
+- **EN ↔ தமிழ்** quick switch: UI labels, KPI names, tabs, trade names, element types, 3D legend. BOQ codes, marks, numbers and units stay unchanged.
+- **4D build**: play / scrub phases (1 excavation dig, 2 PCC & foundation, 3 columns/pedestals & slabs, 4 finishes: coatings, grout, backfill). The 3D twin digs, pours and backfills in step; live cumulative cost and progress; steel / concrete % sensitivity on the material share.
+- Unit rates are typed by the QS and kept in that browser only — no default rates are invented; unpriced trades are listed. Without rates, progress is shown by quantity lines.
+- **Brief me (30 s)**: one spoken summary (Web Speech), only on click. Phase sound is off by default.
+- `engine/qtoai/cost.py` mirrors the 4D rules for CLI/Excel use, with tests.
+
 ## 0.4.0 — 2026-12-17
 - **Private studio**: one Next.js server forwards `/qto/*` to the engine on the same machine (`QTOAI_ENGINE`), so the engine port is never exposed. CORS is off unless `QTOAI_CORS` is set.
 - GitHub Codespaces setup (`.devcontainer/`): create a codespace and the studio opens on a private port 3000. Windows one-click: `scripts/studio_windows.bat`.

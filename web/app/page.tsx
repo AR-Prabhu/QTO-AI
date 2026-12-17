@@ -5,11 +5,17 @@ import type { Element, Quantity } from "@/lib/types";
 import { API, loadJob, listJobs, jobStatus, upload, postReview, NEXT, STAGES, type JobFiles, type JobInfo } from "@/lib/data";
 
 const Viewer3D = dynamic(() => import("@/components/Viewer3D"), { ssr: false });
+import FourD from "@/components/FourD";
+import { t as tx, tradeLabel, typeLabel, type Lang } from "@/lib/i18n";
+import { build4D, loadRates, PHASES, phaseName } from "@/lib/cost";
 const STATUS_COLOR: Record<string, string> = { QS_REVIEW: "#f2b134", BLOCKED: "#e5484d", QS_VERIFIED: "#3fbf7f", APPROVED: "#1f9d55", REJECTED: "#8a94a3", AI_DETECTED: "#5aa9ff" };
 const SRC_COLOR: Record<string, string> = { EXTRACTED: "#3fbf7f", DERIVED: "#f2b134", RULE: "#5aa9ff", ASSUMED: "#e5484d", USER: "#b48cff" };
 const fmt = (v: number, d = 3) => v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 type Tab = "element" | "qto" | "cover" | "qa" | "summary" | "delta" | "rules" | "audit";
-const TABS: [Tab, string][] = [["element", "Element"], ["qto", "QTO table"], ["cover", "Coverage"], ["qa", "Missing / conflicts"], ["summary", "Summary"], ["delta", "Revision Δ"], ["rules", "Rules"], ["audit", "Audit"]];
+const TABS: [Tab, string][] = [["element", "t_element"], ["qto", "t_qto"], ["cover", "t_cover"], ["qa", "t_qa"], ["summary", "t_summary"], ["delta", "t_delta"], ["rules", "t_rules"], ["audit", "t_audit"]];
+type Theme = "dark-cyber" | "executive-gold";
+const pref = (k: string, d: string) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
+const setPref = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* storage blocked */ } };
 
 /** animated number: counts up when the value changes */
 function Count({ v, d }: { v: number; d: number }) {
@@ -43,6 +49,18 @@ export default function Home() {
   const [boot, setBoot] = useState(true);
   const [dropOn, setDropOn] = useState(false);
   const [addInfo, setAddInfo] = useState(false);
+  // v0.5: theme, language, 4D position (null = normal view), sound (off by default), spoken brief
+  const [theme, setTheme] = useState<Theme>("dark-cyber");
+  const [lang, setLang] = useState<Lang>("en");
+  const [t4, setT4] = useState<number | null>(null);
+  const [sound, setSound] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const T = (k: string) => tx(k, lang);
+  const TL = (k: string) => tradeLabel(k, data?.ledger.trades[k]?.label ?? k, lang);
+  useEffect(() => { setTheme(pref("qtoai.theme", "dark-cyber") as Theme); setLang(pref("qtoai.lang", "en") as Lang); }, []);
+  useEffect(() => { document.documentElement.dataset.theme = theme; setPref("qtoai.theme", theme); }, [theme]);
+  useEffect(() => { document.documentElement.lang = lang; setPref("qtoai.lang", lang); }, [lang]);
+  useEffect(() => () => { try { speechSynthesis.cancel(); } catch { /* no speech */ } }, []);
   const wrap = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; l: number; t: number } | null>(null);
 
@@ -138,6 +156,34 @@ export default function Home() {
     if (b) { scrollTo(b.x, b.y); setFlash(e.uid); setTimeout(() => setFlash(null), 2200); }
   };
 
+  /** "Brief me": one spoken 30-second summary, only when the user presses the button */
+  function brief() {
+    if (!L || !kpi) return;
+    try {
+      if (speaking) { speechSynthesis.cancel(); setSpeaking(false); return; }
+      const f = build4D(L, loadRates(), { steelPct: 0, concPct: 0, materialShare: 0.65 });
+      const errs = L.issues.filter(i => i.severity === "ERROR"), warns = L.issues.filter(i => i.severity === "WARNING");
+      const d = String(L.drawings[0]?.drawing_no?.value ?? "this drawing");
+      const n = (v: number, dp = 1) => v.toLocaleString("en-US", { maximumFractionDigits: dp });
+      const en = `Drawing ${d}. ${kpi.elements} elements measured. Concrete ${n(kpi.concrete)} cubic metres, excavation ${n(kpi.excavation)} cubic metres, formwork ${n(kpi.formwork)} square metres, rebar ${n(kpi.rebar, 2)} tonnes. `
+        + (f.total > 0 ? `Priced total ${n(f.total, 0)} ${loadRates().currency}. ` : "")
+        + (errs.length ? `${errs.length} errors need QS action, first: ${errs[0].code.replace(/_/g, " ").toLowerCase()}. ` : "No errors. ")
+        + (warns.length ? `${warns.length} warnings. ` : "")
+        + `${kpi.pending} items still waiting for QS verification. Average AI confidence ${Math.round(kpi.conf * 100)} percent.`;
+      const ta = `வரைபடம் ${d}. ${kpi.elements} உறுப்புகள் அளக்கப்பட்டன. கான்கிரீட் ${n(kpi.concrete)} கன மீட்டர், மண் தோண்டுதல் ${n(kpi.excavation)} கன மீட்டர், ஷட்டரிங் ${n(kpi.formwork)} சதுர மீட்டர், கம்பி ${n(kpi.rebar, 2)} டன். `
+        + (f.total > 0 ? `மொத்த மதிப்பு ${n(f.total, 0)} ${loadRates().currency}. ` : "")
+        + (errs.length ? `${errs.length} பிழைகள் QS கவனிக்க வேண்டும். ` : "பிழைகள் இல்லை. ")
+        + `${kpi.pending} உருப்படிகள் சரிபார்ப்புக்கு காத்திருக்கின்றன.`;
+      const u = new SpeechSynthesisUtterance(lang === "ta" ? ta : en);
+      const voices = speechSynthesis.getVoices();
+      const v = voices.find(x => x.lang.startsWith(lang === "ta" ? "ta" : "en"));
+      if (v) u.voice = v; else if (lang === "ta") u.text = en;   // no Tamil voice installed: speak English
+      u.lang = v?.lang ?? "en-US"; u.rate = 1.02;
+      u.onend = u.onerror = () => setSpeaking(false);
+      speechSynthesis.cancel(); speechSynthesis.speak(u); setSpeaking(true);
+    } catch { setMsg("Speech is not available in this browser"); }
+  }
+
   const onDrop = (ev: React.DragEvent) => { ev.preventDefault(); setDropOn(false); if (API) onUpload(ev.dataTransfer.files); else setAddInfo(true); };
   if (!L || !kpi) return <main className="loading">Loading ledger… {API ? `(API ${API})` : "(demo)"}</main>;
   const d0 = L.drawings[0];
@@ -157,7 +203,7 @@ export default function Home() {
   ];
   const palItems = pal === null ? [] : [
     ...L.elements.map(e => ({ k: `el:${e.uid}`, t: `${e.mark}${e.parent_mark ? "/" + e.parent_mark : ""} · ${e.element_type}`, go: () => { setSel(e.uid); setTab("element"); } })),
-    ...TABS.map(([t, lb]) => ({ k: `tab:${t}`, t: `Open ${lb}`, go: () => setTab(t) })),
+    ...TABS.map(([t, lb]) => ({ k: `tab:${t}`, t: `Open ${T(lb)}`, go: () => setTab(t) })),
     ...Object.keys(L.totals).map(k => ({ k: `tr:${k}`, t: `Filter QTO · ${L.trades[k].label}`, go: () => { setQf({ text: "", status: "", trade: k }); setTab("qto"); } })),
   ].filter(x => x.t.toLowerCase().includes((pal || "").toLowerCase())).slice(0, 12);
   const trades = Object.keys(L.trades).filter(k => L.totals[k] !== undefined);
@@ -172,13 +218,15 @@ export default function Home() {
       {dropOn && <div className="dropzone"><div className="holo"><div className="sheet" /><b>Drop drawing PDF / DXF / DWG</b><small>{API ? "processed privately on your studio" : "needs the private studio (see Add drawing)"}</small></div></div>}
       {addInfo && <div className="palette" onClick={() => setAddInfo(false)}><div className="pbox info" onClick={e => e.stopPropagation()}>
         <h3>Add your own drawings</h3>
-        <p>This file is the demo viewer. To add drawings, open your <b>private studio</b>: your PDFs are processed only on your own machine or your own GitHub Codespace, never in a public place.</p>
+        <p>This file is a <b>viewer only</b> — the drawing-reading engine (Python) is not inside it, so it cannot read a new PDF by itself. Two ways to add drawings:</p>
+        <p><b>A · Quick:</b> send the PDF to Claude in your chat → you get back your own result file (same screen, your drawing) to open here.</p>
+        <p><b>B · Your own private studio</b> (you add drawings yourself, processed only on your machine / your Codespace):</p>
         <ol><li>GitHub → your repo <b>qto-ai</b> → Code → Codespaces → <b>Create codespace on main</b> (first start ~5 min).</li>
           <li>The studio opens by itself on port 3000 → <b>Add drawing</b> or drag &amp; drop PDFs.</li>
           <li>Or on your own Windows PC: run <code>scripts\studio_windows.bat</code>.</li></ol>
         <button className="btn" onClick={() => setAddInfo(false)}>OK</button></div></div>}
       <header className="top">
-        <div className="brand"><div className="logo"><span /></div><b>QTO-AI</b><span>AI measures · Engine calculates · QS verifies</span></div>
+        <div className="brand"><div className="logo"><span /></div><b>QTO-AI</b><span>{T("tagline")}</span></div>
         <div className="dwg">
           <span>{String(d0?.drawing_no?.value ?? "-")}</span><span>Rev {String(d0?.revision?.value ?? "-")}</span>
           <span>{String(d0?.structure?.value ?? "")}</span>
@@ -189,12 +237,19 @@ export default function Home() {
             {API && <option value="" disabled>Select processed drawing</option>}
             {jobs.map(j => <option key={j.job} value={j.job}>{j.drawing_no ? `${j.drawing_no} rev ${j.revision} · ${j.revision_status ?? ""} · ` : ""}{j.file}</option>)}
           </select>
-          {API ? <label className="btn add">＋ Add drawing<input type="file" multiple accept=".pdf,.dxf,.dwg" hidden onChange={e => onUpload(e.target.files)} /></label>
-            : <><button className="btn add" onClick={() => setAddInfo(true)}>＋ Add drawing</button><span className="pill" title="Results produced by the engine for the bundled synthetic test drawings">DEMO</span></>}
+          {API ? <label className="btn add">{T("add")}<input type="file" multiple accept=".pdf,.dxf,.dwg" hidden onChange={e => onUpload(e.target.files)} /></label>
+            : <><button className="btn add" onClick={() => setAddInfo(true)}>{T("add")}</button><span className="pill" title="Results produced by the engine for the bundled synthetic test drawings">DEMO</span></>}
           {API && <span className="pill priv" title="Engine runs on this machine only; drawings stay in its data folder">🔒 PRIVATE STUDIO</span>}
+          <div className="seg" role="group" aria-label="language">
+            <button className={lang === "en" ? "on" : ""} onClick={() => setLang("en")}>EN</button>
+            <button className={lang === "ta" ? "on" : ""} onClick={() => setLang("ta")}>தமிழ்</button></div>
+          <button className={`themesw ${theme}`} onClick={() => setTheme(th => th === "dark-cyber" ? "executive-gold" : "dark-cyber")}
+            title={theme === "dark-cyber" ? "Executive Light / Gold" : "Dark Cyber"} aria-label="theme"><i /></button>
+          <button className={`btn ghost ${speaking ? "speaking" : ""}`} onClick={brief}>{speaking ? `■ ${T("stop")}` : `🔊 ${T("brief")}`}</button>
+          <button className={`tg ${sound ? "on" : ""}`} onClick={() => setSound(x => !x)} title="phase sound (off by default)">♪ {T("sound")}</button>
           <button className="btn ghost" onClick={() => setPal("")} title="Command palette">⌘K</button>
-          <a className="btn ghost" href={data!.excel}>Excel</a>
-          {data!.pdf && <a className="btn ghost" href={data!.pdf} target="_blank">Marked-up PDF</a>}
+          <a className="btn ghost no-print" href={data!.excel}>{T("excel")}</a>
+          {data!.pdf && <a className="btn ghost" href={data!.pdf} target="_blank">{T("pdf")}</a>}
         </div>
       </header>
 
@@ -218,16 +273,16 @@ export default function Home() {
       </section>)}
 
       <section className="kpis">
-        {[["Elements (nos)", kpi.elements, 0, ""], ["Concrete", kpi.concrete, 2, "m³"], ["Excavation", kpi.excavation, 2, "m³"], ["Formwork", kpi.formwork, 2, "m²"],
-          ["Rebar", kpi.rebar, 2, "t"], ["Pending QS", kpi.pending, 0, "rows"], ["Blocked", kpi.blocked, 0, "rows"], ["Errors", kpi.errors, 0, ""],
-          ["AI confidence", kpi.conf * 100, 0, "%"], ["Verified qty", kpi.verified * 100, 0, "%"]].map(([k, v, d, u]) => (
-          <div key={String(k)} className={`kpi ${(k === "Errors" || k === "Blocked") && Number(v) > 0 ? "bad" : ""}`}><small>{k}</small><b><Count v={Number(v)} d={Number(d)} /></b><i>{u}</i></div>))}
+        {[["elements", kpi.elements, 0, ""], ["concrete", kpi.concrete, 2, "m³"], ["excavation", kpi.excavation, 2, "m³"], ["formwork", kpi.formwork, 2, "m²"],
+          ["rebar", kpi.rebar, 2, "t"], ["pending", kpi.pending, 0, T("rows")], ["blocked", kpi.blocked, 0, T("rows")], ["errors", kpi.errors, 0, ""],
+          ["aiconf", kpi.conf * 100, 0, "%"], ["verified", kpi.verified * 100, 0, "%"]].map(([k, v, d, u]) => (
+          <div key={String(k)} className={`kpi ${(k === "errors" || k === "blocked") && Number(v) > 0 ? "bad" : ""}`}><small>{T(String(k))}</small><b><Count v={Number(v)} d={Number(d)} /></b><i>{u}</i></div>))}
       </section>
 
       <section className="grid">
         <div className="panel drawing">
-          <div className="ptitle">Drawing intelligence <span className="muted">drag = pan · Ctrl+wheel = zoom · click element</span>
-            <button className={`tg ${stickers ? "on" : ""}`} onClick={() => setStickers(x => !x)}>stickers</button>
+          <div className="ptitle">{T("drawing")} <span className="muted">{T("draghint")}</span>
+            <button className={`tg ${stickers ? "on" : ""}`} onClick={() => setStickers(x => !x)}>{T("stickers")}</button>
             <span className="zoom"><button onClick={() => setZoom(z => Math.max(0.4, z / 1.2))}>−</button>{Math.round(zoom * 100)}%<button onClick={() => setZoom(z => Math.min(4, z * 1.2))}>+</button></span></div>
           <div className="dwgwrap" ref={wrap} onWheel={onWheel} onMouseDown={onDown} onMouseMove={onMove} onMouseUp={onUp} onMouseLeave={onUp}>
             {ov && data!.image ? (
@@ -267,19 +322,22 @@ export default function Home() {
         </div>
 
         <div className="side">
-          <div className="panel p3d"><div className="ptitle">2D → 3D digital twin <span className="muted">built only from ledger values · click a block to select</span></div>
-            <Viewer3D ledger={L} selected={el} onPick={uid => { setSel(uid); setTab("element"); }} /></div>
+          <div className="panel p3d"><div className="ptitle">{T("twin")} <span className="muted">{T("twinhint")}</span>
+              {t4 === null ? <button className="tg fdgo" onClick={() => setT4(0)}>▶ {T("fourd")}</button>
+                : <span className="fdtag">{T("fourd")} · {phaseName(PHASES[Math.max(0, Math.min(3, Math.ceil(t4) - 1))], lang)}</span>}</div>
+            <Viewer3D ledger={L} selected={el} phase={t4} light={theme === "executive-gold"} tamil={lang === "ta"} onPick={uid => { setSel(uid); setTab("element"); }} />
+            {t4 !== null && <FourD ledger={L} lang={lang} t={t4} setT={setT4} sound={sound} />}</div>
           <div className="panel tabs">
-            <nav>{TABS.map(([t, label]) => <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{label}{t === "qa" ? ` (${L.issues.filter(i => i.severity !== "INFO").length})` : ""}</button>)}</nav>
+            <nav>{TABS.map(([t, label]) => <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{T(label)}{t === "qa" ? ` (${L.issues.filter(i => i.severity !== "INFO").length})` : ""}</button>)}</nav>
             <div className="tabbody">
               {tab === "element" && el && (<div>
                 <div className="elhead">
-                  <h3>{el.mark}{el.parent_mark ? ` on ${el.parent_mark}` : ""} <small>{el.element_type}</small></h3>
+                  <h3>{el.mark}{el.parent_mark ? ` on ${el.parent_mark}` : ""} <small>{typeLabel(el.element_type, lang)}</small></h3>
                   <span className="status" style={{ background: STATUS_COLOR[el.status] }}>{el.status}</span>
                   <span className="ring" style={{ ["--p" as string]: `${Math.round(el.confidence * 100)}` }}><b>{Math.round(el.confidence * 100)}</b></span>
                   {el.section && <button className="secchip" onClick={() => showSection(el)}>SECTION {el.section.id}-{el.section.id} ↗</button>}
                 </div>
-                <table className="t"><thead><tr><th>Dim</th><th>Value</th><th>Source</th><th>Read as / reference</th></tr></thead><tbody>
+                <table className="t"><thead><tr><th>{T("dim")}</th><th>{T("value")}</th><th>{T("source")}</th><th>{T("readas")}</th></tr></thead><tbody>
                   <tr><td>NOS</td><td><b>{Number(el.nos.value)}</b></td><td><span className="src" style={{ background: SRC_COLOR[el.nos.source.kind] }}>{el.nos.source.kind}</span></td><td>{el.nos.source.text}</td></tr>
                   {Object.entries(el.dims).map(([k, d]) => (<tr key={k}><td>{k}</td><td><b>{d.value === null ? "—" : String(d.value)}</b> {d.unit}</td>
                     <td><span className="src" style={{ background: SRC_COLOR[d.source.kind] }}>{d.source.kind}</span></td><td>{d.source.text ? `"${d.source.text}" · ` : ""}{d.source.ref}</td></tr>))}
@@ -290,11 +348,11 @@ export default function Home() {
                 <div className="review">
                   <input value={by} onChange={e => setBy(e.target.value)} placeholder="QS name" />
                   <input value={comment} onChange={e => setComment(e.target.value)} placeholder="Comment / resolution (required for BLOCKED)" />
-                  {["verify", "approve", "reject", "reopen"].map(a => <button key={a} className={`btn ${a}`} onClick={() => act("element", el.uid, a)}>{a}</button>)}
+                  {["verify", "approve", "reject", "reopen"].map(a => <button key={a} className={`btn ${a}`} onClick={() => act("element", el.uid, a)}>{T(a)}</button>)}
                   {msg && <span className="muted">{msg}</span>}
                 </div>
-                <table className="t q"><thead><tr><th>Trade</th><th>Qty</th><th>BOQ</th><th>Calculation (traceable)</th><th>Status</th><th></th></tr></thead><tbody>
-                  {qs.map(q => (<tr key={q.uid}><td>{L.trades[q.trade]?.label}</td><td className="r"><b>{fmt(q.value)}</b> {q.unit}</td><td className="code">{q.boq_code}</td>
+                <table className="t q"><thead><tr><th>{T("trade")}</th><th>{T("qty")}</th><th>BOQ</th><th>{T("calc")}</th><th>{T("status")}</th><th></th></tr></thead><tbody>
+                  {qs.map(q => (<tr key={q.uid}><td>{TL(q.trade)}</td><td className="r"><b>{fmt(q.value)}</b> {q.unit}</td><td className="code">{q.boq_code}</td>
                     <td><div className="f">{q.formula}</div><div className="s">{q.substituted}</div>{q.rule_refs.length > 0 && <div className="rr">{q.rule_refs.join(" · ")}</div>}</td>
                     <td><span className="status" style={{ background: STATUS_COLOR[q.status] }}>{q.status}</span></td>
                     <td><button className="mini" title="verify this quantity" onClick={() => act("quantity", q.uid, "verify")}>✓</button></td></tr>))}
@@ -305,7 +363,7 @@ export default function Home() {
                 <div className="filters">
                   <input placeholder="search mark / BOQ code" value={qf.text} onChange={e => setQf({ ...qf, text: e.target.value })} />
                   <select value={qf.trade} onChange={e => setQf({ ...qf, trade: e.target.value })}><option value="">all trades</option>
-                    {Object.keys(L.totals).map(k => <option key={k} value={k}>{L.trades[k].label}</option>)}</select>
+                    {Object.keys(L.totals).map(k => <option key={k} value={k}>{TL(k)}</option>)}</select>
                   <select value={qf.status} onChange={e => setQf({ ...qf, status: e.target.value })}><option value="">all status</option>
                     {Object.keys(STATUS_COLOR).map(s => <option key={s}>{s}</option>)}</select>
                   <span className="muted">{qrows.length} rows{qf.trade ? ` · total ${fmt(qrows.reduce((a, q) => a + q.value, 0))} ${L.trades[qf.trade].unit}` : ""}</span>
@@ -313,14 +371,14 @@ export default function Home() {
                 <table className="t"><thead><tr><th>Element</th><th>NOS</th><th>Trade</th><th className="r">Qty</th><th>Unit</th><th>BOQ code</th><th>Status</th></tr></thead><tbody>
                   {qrows.map(q => { const e = emap[q.element_uid]; return (
                     <tr key={q.uid} className="click" onClick={() => { setSel(e.uid); setTab("element"); }}>
-                      <td>{e.mark}{e.parent_mark ? `/${e.parent_mark}` : ""}</td><td>{Number(e.nos.value)}</td><td>{L.trades[q.trade].label}</td>
+                      <td>{e.mark}{e.parent_mark ? `/${e.parent_mark}` : ""}</td><td>{Number(e.nos.value)}</td><td>{TL(q.trade)}</td>
                       <td className="r">{fmt(q.value)}</td><td>{q.unit}</td><td className="code">{q.boq_code}</td>
                       <td><span className="status" style={{ background: STATUS_COLOR[q.status] }}>{q.status}</span></td></tr>); })}
                 </tbody></table></div>)}
 
               {tab === "cover" && (<div>
                 <div className="note">Every element × every trade. ● measured · ○ not applicable by element rules{(L.rules.rules.EXCLUDE_TRADES?.value as string[] | undefined)?.length ? ` · excluded by project rule: ${(L.rules.rules.EXCLUDE_TRADES.value as string[]).join(", ")}` : ""}</div>
-                <div className="covwrap"><table className="t cov"><thead><tr><th>Element</th>{trades.map(t => <th key={t} title={L.trades[t].label}><span>{L.trades[t].label}</span></th>)}</tr></thead><tbody>
+                <div className="covwrap"><table className="t cov"><thead><tr><th>Element</th>{trades.map(t => <th key={t} title={L.trades[t].label}><span>{TL(t)}</span></th>)}</tr></thead><tbody>
                   {L.elements.map(e => <tr key={e.uid} className="click" onClick={() => { setSel(e.uid); setTab("element"); }}>
                     <td>{e.mark}{e.parent_mark ? `/${e.parent_mark}` : ""}</td>
                     {trades.map(t => { const q = covered(e.uid, t); return <td key={t} className="c" title={q ? `${fmt(q.value)} ${q.unit}` : "n/a"}>{q ? <i className="dot" style={{ background: STATUS_COLOR[q.status] }} /> : <i className="dot off" />}</td>; })}</tr>)}
@@ -346,7 +404,7 @@ export default function Home() {
                 <table className="t"><thead><tr><th>Trade</th><th>BOQ code</th><th className="r">Calculated</th><th className="r">QS verified</th><th>Unit</th></tr></thead><tbody>
                   {Object.entries(L.totals).map(([k, v]) => {
                     const ver = L.quantities.filter(q => q.trade === k && ["QS_VERIFIED", "APPROVED"].includes(q.status)).reduce((a, q) => a + q.value, 0);
-                    return (<tr key={k}><td>{L.trades[k].label}</td><td className="code">{L.trades[k].boq_code}</td><td className="r">{fmt(v)}</td>
+                    return (<tr key={k}><td>{TL(k)}<div className="s">{lang === "ta" ? L.trades[k].label : ""}</div></td><td className="code">{L.trades[k].boq_code}</td><td className="r">{fmt(v)}</td>
                       <td className="r"><div className="bar"><span style={{ width: `${Math.min(100, (ver / (v || 1)) * 100)}%` }} /></div>{fmt(ver)}</td><td>{L.trades[k].unit}</td></tr>);
                   })}</tbody></table>
                 <h4>Structure-wise</h4>
