@@ -6,6 +6,7 @@ export type Status = "AI_DETECTED" | "CALCULATED" | "QS_REVIEW" | "QS_VERIFIED" 
 export interface Element {
   uid: string; drawing_no: string; structure: string; mark: string; element_type: string; parent_mark?: string | null;
   nos: Dim; dims: Record<string, Dim>; occurrences: Occurrence[]; status: Status; notes: string[]; confidence: number;
+  section?: { id: string; title: string; title_bbox: number[]; region: number[]; link: string; levels: Record<string, number> } | null;
 }
 export interface Quantity {
   uid: string; element_uid: string; trade: string; value: number; unit: string; formula: string; substituted: string;
@@ -19,6 +20,7 @@ export interface Ledger {
   trades: Record<string, { label: string; unit: string; boq_code: string }>;
   element_library: Record<string, { shape: string; earthwork: string; lean: boolean; pe: boolean; conc: string; fw: string; soffit: boolean; coat: boolean; rebar_density: number }>;
   elements: Element[]; quantities: Quantity[]; issues: Issue[]; totals: Record<string, number>;
+  meta: { text_mode?: string; fonts?: string[]; reader_notes?: string[]; sections?: Record<string, unknown> }[];
   by_structure: Record<string, Record<string, number>>; audit: { at: string; event: string; by: string; detail: string }[];
 }
 export interface OverlayBox { element_uid: string; kind: string; n?: number; dim?: string; x: number; y: number; w: number; h: number }

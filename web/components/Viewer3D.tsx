@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Element, Ledger } from "@/lib/types";
@@ -7,80 +7,163 @@ import type { Element, Ledger } from "@/lib/types";
 const num = (e: Element | undefined, k: string): number | null => {
   const v = e?.dims[k]?.value; return typeof v === "number" ? v : null;
 };
+export const C3D: Record<string, string> = { exc: "#e0a96d", lean: "#94a3b8", slab: "#3b82f6", ped: "#ff7a1a", beam: "#c084fc", ngl: "#34d399" };
 
-/** 3D of one foundation family: excavation (wire), lean, footing, pedestal, NGL plane. Geometry comes only from ledger dims. */
-export default function Viewer3D({ ledger, selected }: { ledger: Ledger; selected: Element | null }) {
+/**
+ * Digital twin. Every element is placed where it was found on the plan (occurrence bbox -> metres through the
+ * drawing scale) at the levels read from the drawing. Nothing is drawn that is not in the ledger.
+ */
+export default function Viewer3D({ ledger, selected, onPick }: { ledger: Ledger; selected: Element | null; onPick?: (uid: string) => void }) {
   const host = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = host.current; if (!el || !selected) return;
-    const W = el.clientWidth, H = el.clientHeight;
-    const scene = new THREE.Scene(); scene.background = new THREE.Color("#0f1b2d");
-    const cam = new THREE.PerspectiveCamera(40, W / H, 0.05, 500);
-    const ren = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); ren.setSize(W, H); ren.setPixelRatio(Math.min(2, window.devicePixelRatio));
-    el.innerHTML = ""; el.appendChild(ren.domElement);
-    scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(6, 10, 7); scene.add(sun);
+  const [mode, setMode] = useState<"twin" | "family">("twin");
+  const [exploded, setExploded] = useState(false);
+  const [spin, setSpin] = useState(true);
+  const live = useRef({ exploded: false, spin: true, sel: null as string | null });
+  const meshes = useRef<{ uid: string; mesh: THREE.Mesh }[]>([]);
 
-    const parent = selected.parent_mark
-      ? ledger.elements.find(e => e.structure === selected.structure && e.mark === selected.parent_mark && !e.parent_mark) : selected;
-    const child = selected.parent_mark ? selected
-      : ledger.elements.find(e => e.parent_mark === selected.mark && e.structure === selected.structure);
-    const R = ledger.rules.rules;
-    const LT = Number(R.LEAN_THK.value), LP = Number(R.LEAN_PROJ.value), WS = Number(R.WORK_SPACE.value);
-    const lib = parent ? ledger.element_library[parent.element_type] : undefined;
-    const ngl = num(parent, "NGL") ?? Number(R.NGL_DEFAULT.value);
-    const parts: { mesh: THREE.Object3D; delay: number }[] = [];
-    const box = (l: number, w: number, h: number, y0: number, color: string, opts: { wire?: boolean; op?: number; circ?: boolean } = {}) => {
-      const g = opts.circ ? new THREE.CylinderGeometry(l / 2, l / 2, h, 48) : new THREE.BoxGeometry(l, h, w);
-      const m = opts.wire
-        ? new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color }))
-        : new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, transparent: (opts.op ?? 1) < 1, opacity: opts.op ?? 1, roughness: 0.7 }));
-      m.position.y = y0 - ngl + h / 2; scene.add(m); return m;
-    };
-    if (parent && lib) {
-      const L = num(parent, "L") ?? 1, Wd = num(parent, "W") ?? L, bof = num(parent, "BOF") ?? ngl - 1;
-      const T = num(parent, "T") ?? ((num(parent, "TOC") ?? bof + 0.5) - bof);
-      const circ = lib.shape === "CIRC";
-      let d = 0.2;
-      if (lib.earthwork !== "N") {
-        const dep = ngl - (bof - (lib.lean ? LT : 0)); const off = LP + WS;
-        parts.push({ mesh: box(L + 2 * off, Wd + 2 * off, dep, ngl - dep, "#c9a26b", { wire: true, circ }), delay: d }); d += 0.5;
-      }
-      if (lib.lean) { parts.push({ mesh: box(L + 2 * LP, Wd + 2 * LP, LT, bof - LT, "#9aa3ad", { circ }), delay: d }); d += 0.5; }
-      parts.push({ mesh: box(L, Wd, T, bof, "#2f7fd8", { circ }), delay: d }); d += 0.5;
-      if (child && child !== parent) {
-        const l = num(child, "L") ?? 0.5, w = num(child, "W") ?? l, cb = num(child, "BOF") ?? bof + T, ct = num(child, "TOC") ?? cb + 1;
-        parts.push({ mesh: box(l, w, ct - cb, cb, "#e8772e", { circ: ledger.element_library[child.element_type]?.shape === "CIRC" }), delay: d }); d += 0.5;
-      }
-      const plane = new THREE.Mesh(new THREE.PlaneGeometry(L * 2.4, Wd * 2.4), new THREE.MeshBasicMaterial({ color: "#3fbf7f", transparent: true, opacity: 0.18, side: THREE.DoubleSide }));
-      plane.rotation.x = -Math.PI / 2; scene.add(plane); parts.push({ mesh: plane, delay: 0 });
-      const span = Math.max(L, Wd, 3);
-      cam.position.set(span * 1.3, span * 0.9, span * 1.5); cam.lookAt(0, -1, 0);
-      const grid = new THREE.GridHelper(span * 3, 12, 0x33506f, 0x22364d); grid.position.y = bof - ngl - LT - 0.01; scene.add(grid);
+  live.current.exploded = exploded; live.current.spin = spin;
+  useEffect(() => {
+    live.current.sel = selected?.uid ?? null;
+    for (const { uid, mesh } of meshes.current) {
+      const m = mesh.material as THREE.MeshStandardMaterial, on = uid === live.current.sel;
+      m.emissive.set(on ? "#7dd3fc" : "#000000"); m.emissiveIntensity = on ? 0.55 : 0;
+      m.opacity = live.current.sel && !on ? 0.42 : 1; m.transparent = m.opacity < 1;
     }
-    const ctl = new OrbitControls(cam, ren.domElement); ctl.target.set(0, -1, 0); ctl.enableDamping = true;
-    parts.forEach(p => p.mesh.scale.set(1, 0.001, 1));
-    const t0 = performance.now(); let raf = 0;
+  }, [selected?.uid, mode]);
+
+  const famKey = mode === "family" ? (selected?.parent_mark ?? selected?.mark ?? "") + (selected?.drawing_no ?? "") : "";
+  useEffect(() => {
+    const el = host.current; if (!el) return;
+    const W = el.clientWidth, H = el.clientHeight;
+    const scene = new THREE.Scene(); scene.fog = new THREE.Fog("#050a16", 30, 160);
+    const cam = new THREE.PerspectiveCamera(36, W / H, 0.05, 1000);
+    const ren = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    ren.setSize(W, H); ren.setPixelRatio(Math.min(2, window.devicePixelRatio));
+    el.innerHTML = ""; el.appendChild(ren.domElement);
+    scene.add(new THREE.HemisphereLight(0xcfe3ff, 0x1a1f2b, 0.95));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.25); sun.position.set(25, 40, 18); scene.add(sun);
+    const rim = new THREE.DirectionalLight(0x7c3aed, 0.6); rim.position.set(-20, 10, -25); scene.add(rim);
+
+    const R = ledger.rules.rules;
+    const val = (k: string, d = 0) => Number(R[k]?.value ?? d);
+    const LT = val("LEAN_THK"), LP = val("LEAN_PROJ"), WS = val("WORK_SPACE"), SF = val("SELECT_FILL_THK");
+    const upm = Number(ledger.meta?.map(m => (m as { units_per_m?: number }).units_per_m).find(Boolean) ?? 28.3465);
+    const all = ledger.elements;
+    const famRoot = selected?.parent_mark
+      ? all.find(e => !e.parent_mark && e.mark === selected.parent_mark && e.drawing_no === selected.drawing_no) : selected;
+    const list = mode === "twin" ? all : famRoot ? [famRoot, ...all.filter(e => e.parent_mark === famRoot.mark && e.drawing_no === famRoot.drawing_no)] : [];
+    // one plan page: the page holding most foundation occurrences
+    const pc: Record<number, number> = {};
+    list.filter(e => !e.parent_mark).forEach(e => e.occurrences.forEach(o => { pc[o.page] = (pc[o.page] || 0) + 1; }));
+    const page = Number(Object.entries(pc).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0);
+    const occ = list.flatMap(e => e.occurrences.filter(o => o.page === page).map(o => o.bbox));
+    const x0 = Math.min(...occ.map(b => b[0])), x1 = Math.max(...occ.map(b => b[2]));
+    const y0 = Math.min(...occ.map(b => b[1])), y1 = Math.max(...occ.map(b => b[3]));
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const span = occ.length ? Math.max((x1 - x0) / upm, (y1 - y0) / upm, 4) : 8;
+    const ngl0 = num(list.find(e => !e.parent_mark), "NGL") ?? val("NGL_DEFAULT", 100);
+
+    meshes.current = [];
+    const parts: { obj: THREE.Object3D; delay: number; lift: number; base: number }[] = [];
+    const add = (uid: string | null, l: number, w: number, h: number, x: number, z: number, bot: number, color: string,
+      o: { wire?: boolean; circ?: boolean; delay: number; lift: number; rot?: boolean }) => {
+      if (!(l > 0 && w > 0 && h > 0)) return;
+      const g = o.circ ? new THREE.CylinderGeometry(l / 2, l / 2, h, 40) : new THREE.BoxGeometry(o.rot ? w : l, h, o.rot ? l : w);
+      let obj: THREE.Object3D;
+      if (o.wire) obj = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.9 }));
+      else {
+        const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.15 }));
+        m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: "#e2e8f0", transparent: true, opacity: 0.25 })));
+        if (uid) { m.userData.uid = uid; meshes.current.push({ uid, mesh: m }); }
+        obj = m;
+      }
+      const base = bot - ngl0 + h / 2;
+      obj.position.set(x, base, z); scene.add(obj); parts.push({ obj, delay: o.delay, lift: o.lift, base });
+    };
+
+    list.forEach(e => {
+      const lib = ledger.element_library[e.element_type]; if (!lib) return;
+      const L = num(e, "L") ?? 1, Wd = num(e, "W") ?? L, bof = num(e, "BOF") ?? ngl0 - 1, toc = num(e, "TOC");
+      const T = e.parent_mark && toc !== null ? toc - bof : (num(e, "T") ?? (toc ?? bof + 0.5) - bof);
+      const ngl = num(e, "NGL") ?? ngl0, circ = lib.shape === "CIRC";
+      const isRoot = !e.parent_mark, isBeam = e.element_type.startsWith("PLINTH BEAM") || e.mark.startsWith("B");
+      e.occurrences.filter(o => o.page === page).forEach((o, i) => {
+        const x = ((o.bbox[0] + o.bbox[2]) / 2 - cx) / upm, z = ((o.bbox[1] + o.bbox[3]) / 2 - cy) / upm;
+        const rot = !circ && (o.bbox[3] - o.bbox[1]) > (o.bbox[2] - o.bbox[0]) * 1.2 && L > Wd * 1.2;
+        const st = i * 0.08;
+        if (isRoot && lib.earthwork !== "N") {
+          const dep = ngl - (bof - (lib.lean ? LT + SF : 0)), off = LP + WS;
+          add(null, L + 2 * off, Wd + 2 * off, dep, x, z, ngl - dep, C3D.exc, { wire: true, circ, delay: 0.1 + st, lift: 0, rot });
+          if (lib.lean) add(null, L + 2 * LP, Wd + 2 * LP, LT, x, z, bof - LT, C3D.lean, { circ, delay: 0.6 + st, lift: 0.8, rot });
+        }
+        add(e.uid, L, Wd, T, x, z, bof, isRoot ? C3D.slab : isBeam ? C3D.beam : C3D.ped,
+          { circ, delay: (isRoot ? 1.0 : isBeam ? 1.9 : 1.5) + st, lift: isRoot ? 1.8 : 3.8, rot });
+      });
+    });
+    const s = Math.max(span, 6);
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(s * 1.7, s * 1.7), new THREE.MeshBasicMaterial({ color: C3D.ngl, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false }));
+    plane.rotation.x = -Math.PI / 2; scene.add(plane);
+    const grid = new THREE.GridHelper(s * 1.7, 28, 0x22d3ee, 0x13314d); (grid.material as THREE.Material).transparent = true; (grid.material as THREE.Material).opacity = 0.45; scene.add(grid);
+    // scan ring sweeping the site while it builds
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.98, 1, 96), new THREE.MeshBasicMaterial({ color: "#22d3ee", transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.01; scene.add(ring);
+
+    cam.position.set(s * 0.9, s * 0.7, s * 1.1);
+    const ctl = new OrbitControls(cam, ren.domElement); ctl.target.set(0, -1, 0); ctl.enableDamping = true; ctl.autoRotateSpeed = 0.5;
+    parts.forEach(p => p.obj.scale.set(1, 0.001, 1));
+    const t0 = performance.now(); let raf = 0, lift = 0;
     const loop = () => {
       const t = (performance.now() - t0) / 1000;
-      for (const p of parts) { const k = Math.min(1, Math.max(0.001, (t - p.delay) / 0.45)); p.mesh.scale.set(1, k, 1); }
-      ctl.update(); ren.render(scene, cam); raf = requestAnimationFrame(loop);
+      lift += ((live.current.exploded ? 1 : 0) - lift) * 0.08;
+      for (const p of parts) {
+        const k = Math.min(1, Math.max(0.001, (t - p.delay) / 0.55)), e = 1 - Math.pow(1 - k, 3);
+        p.obj.scale.set(1, e, 1); p.obj.position.y = p.base + p.lift * lift;
+      }
+      const rk = (t % 3.2) / 3.2; ring.scale.setScalar(0.2 + rk * s * 0.9); (ring.material as THREE.MeshBasicMaterial).opacity = 0.7 * (1 - rk) * (t < 6.4 ? 1 : 0.25);
+      ctl.autoRotate = live.current.spin; ctl.update(); ren.render(scene, cam); raf = requestAnimationFrame(loop);
     };
     loop();
+    const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+    let down = { x: 0, y: 0 };
+    const onDown = (ev: PointerEvent) => { down = { x: ev.clientX, y: ev.clientY }; };
+    const onClick = (ev: MouseEvent) => {
+      if (Math.abs(ev.clientX - down.x) + Math.abs(ev.clientY - down.y) > 4) return;
+      const r = ren.domElement.getBoundingClientRect();
+      mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(mouse, cam);
+      const hit = ray.intersectObjects(meshes.current.map(m => m.mesh), false)[0];
+      if (hit && onPick) onPick(hit.object.userData.uid as string);
+    };
+    ren.domElement.addEventListener("pointerdown", onDown); ren.domElement.addEventListener("click", onClick);
     const onResize = () => { const w = el.clientWidth, h = el.clientHeight; ren.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); };
     window.addEventListener("resize", onResize);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); ctl.dispose(); ren.dispose(); };
+    // re-apply highlight on the fresh meshes
+    for (const { uid, mesh } of meshes.current) {
+      const m = mesh.material as THREE.MeshStandardMaterial, on = uid === live.current.sel;
+      m.emissive.set(on ? "#7dd3fc" : "#000000"); m.emissiveIntensity = on ? 0.55 : 0;
+      m.opacity = live.current.sel && !on ? 0.42 : 1; m.transparent = m.opacity < 1;
+    }
+    return () => {
+      cancelAnimationFrame(raf); window.removeEventListener("resize", onResize);
+      ren.domElement.removeEventListener("pointerdown", onDown); ren.domElement.removeEventListener("click", onClick);
+      ctl.dispose(); ren.dispose();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ledger.source.sha256, selected?.uid]);
+  }, [ledger.source.sha256, mode, famKey]);
+
   return (
     <div className="v3d">
       <div ref={host} className="v3d-canvas" />
-      <div className="v3d-legend">
-        <span><i style={{ background: "#c9a26b" }} />Excavation</span><span><i style={{ background: "#9aa3ad" }} />Lean</span>
-        <span><i style={{ background: "#2f7fd8" }} />Footing</span><span><i style={{ background: "#e8772e" }} />Pedestal</span>
-        <span><i style={{ background: "#3fbf7f" }} />NGL</span>
+      <div className="v3d-tools">
+        <button className={mode === "twin" ? "on" : ""} onClick={() => setMode("twin")}>Digital twin</button>
+        <button className={mode === "family" ? "on" : ""} onClick={() => setMode("family")} disabled={!selected}>Selected family</button>
+        <button className={exploded ? "on" : ""} onClick={() => setExploded(x => !x)}>{exploded ? "Assemble" : "Explode"}</button>
+        <button className={spin ? "on" : ""} onClick={() => setSpin(x => !x)}>⟳</button>
       </div>
-      {!selected && <div className="v3d-empty">Select an element on the drawing</div>}
+      <div className="v3d-legend">
+        {([["exc", "Excavation"], ["lean", "Lean"], ["slab", "Foundation"], ["ped", "Plinth / pedestal"], ["beam", "Beam"], ["ngl", "NGL"]] as const).map(([k, t]) =>
+          <span key={k}><i style={{ background: C3D[k] }} />{t}</span>)}
+      </div>
     </div>
   );
 }

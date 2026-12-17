@@ -26,6 +26,8 @@ LAYOUT = [("A", 1, "F1", "P1"), ("A", 2, "F1", "P2"), ("A", 3, "F1", "P2"),
           ("B", 1, "F1", "P1"), ("B", 2, "F1", "P2"), ("B", 3, "F1", "P2"),
           ("C", 1, "F2", "P1"), ("C", 2, "F2", "P2"), ("C", 3, "F2", "P2")]
 PLAN_DIMS = {}
+SECT_OF = {"F1": "A", "F2": "B", "F3": "C"}
+SECTION_LEVELS = {}   # per-section overrides (QA conflict test)
 GX = {1: 0.0, 2: 6.0, 3: 12.0}      # m
 GY = {"A": 0.0, "B": 6.0, "C": 12.0}
 
@@ -62,7 +64,7 @@ def pdf(path):
     c.drawCentredString(X(0), Y(12 - 1.4), "3000 x 2000")
     # schedule table
     tx, ty = 690, H - 90
-    cols = [("MARK", 40), ("TYPE", 110), ("L (mm)", 45), ("W (mm)", 45), ("D (mm)", 45), ("BOF EL.", 50), ("TOC EL.", 50)]
+    cols = [("MARK", 40), ("TYPE", 110), ("L (mm)", 45), ("W (mm)", 45), ("D (mm)", 45), ("BOF EL.", 50), ("TOC EL.", 50), ("SEC.", 30)]
     c.setFont("Helvetica-Bold", 10); c.drawString(tx, ty + 14, "FOUNDATION SCHEDULE")
     rh = 16; x = tx
     c.setLineWidth(0.5)
@@ -75,19 +77,27 @@ def pdf(path):
     c.setFont("Helvetica", 7)
     for i, r in enumerate(SCHED):
         x = tx
-        for (name, w), v in zip(cols, r):
+        for (name, w), v in zip(cols, tuple(r) + (SECT_OF.get(r[0], "-"),)):
             c.drawCentredString(x + w / 2, ty - (i + 2) * rh + 5, str(v)); x += w
     c.setFont("Helvetica", 6.5)
     c.drawString(tx, ty - (len(SCHED) + 2) * rh - 4, "TOF = TOP OF FOOTING")
-    # section + notes
+    # one section per footing type (plan-to-section evidence)
     sx, sy = 700, H - 330
-    c.setFont("Helvetica-Bold", 10); c.drawString(sx, sy + 40, "TYPICAL SECTION")
-    c.setLineWidth(0.8); c.rect(sx + 40, sy - 60, 85, 14); c.rect(sx + 70, sy - 46, 18, 62)
-    c.setDash(4, 2); c.line(sx, sy - 10, sx + 200, sy - 10); c.setDash()
-    c.setFont("Helvetica", 7)
-    c.drawString(sx + 135, sy - 8, "NGL EL +99.500")
-    c.drawString(sx + 135, sy + 18, "TOC EL +100.150")
-    c.drawString(sx + 135, sy - 58, "BOF EL +97.500")
+    rows = {r[0]: r for r in SCHED}
+    peds = [r for r in SCHED if r[1] == "PEDESTAL"]
+    for k, (fm, sid) in enumerate(sorted((m, v) for m, v in SECT_OF.items() if m in rows and v != "-")):
+        x0 = sx + k * 140
+        lv = {"BOF": rows[fm][5], "TOF": rows[fm][6], "TOP": peds[0][6] if peds else "", "NGL": "99.500"}
+        lv.update(SECTION_LEVELS.get(sid, {}))
+        c.setFont("Helvetica-Bold", 9); c.drawString(x0, sy + 40, f"SECTION {sid}-{sid}")
+        c.setLineWidth(0.8); c.rect(x0 + 10, sy - 60, 60, 12); c.rect(x0 + 32, sy - 48, 16, 62)
+        c.setDash(4, 2); c.line(x0, sy - 10, x0 + 125, sy - 10); c.setDash()
+        c.setFont("Helvetica", 6)
+        c.drawString(x0 + 12, sy - 57, fm); c.drawString(x0 + 34, sy - 30, "PED")
+        c.drawString(x0 + 75, sy + 14, f"TOP EL +{lv['TOP']}")
+        c.drawString(x0 + 75, sy - 8, f"NGL EL +{lv['NGL']}")
+        c.drawString(x0 + 75, sy - 47, f"TOF EL +{lv['TOF']}")
+        c.drawString(x0 + 75, sy - 60, f"BOF EL +{lv['BOF']}")
     c.setFont("Helvetica-Bold", 9); c.drawString(sx, sy - 100, "NOTES")
     c.setFont("Helvetica", 7)
     for i, t in enumerate(["1. ALL DIMENSIONS IN MM, LEVELS IN M.", "2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.",
@@ -144,14 +154,15 @@ def rev01():
 def issues_variant():
     """Deliberately faulty sheet for QA tests: F2 outline drawn 2.5x2.0 (schedule 3.0x2.0),
     P2 width blank in schedule, extra mark F4 on plan not in schedule, no NGL note."""
-    global SCHED, PLAN_DIMS, LAYOUT, TB
+    global SCHED, PLAN_DIMS, LAYOUT, TB, SECTION_LEVELS
     TB = dict(TB, **{"REV.": "QA"})
+    SECTION_LEVELS = {"B": {"BOF": "97.600"}}   # section B-B disagrees with schedule BOF 97.500
     SCHED = [SCHED[0], SCHED[1], SCHED[2], ("P2", "PEDESTAL", 650, "", "-", "TOF", "100.150")]
     PLAN_DIMS = {"F2": (2.5, 2.0)}
 
 
 import copy
-_BASE = copy.deepcopy({k: globals()[k] for k in ("SCHED", "DIMS", "LAYOUT", "GY", "TB", "PLAN_DIMS")})
+_BASE = copy.deepcopy({k: globals()[k] for k in ("SCHED", "DIMS", "LAYOUT", "GY", "TB", "PLAN_DIMS", "SECT_OF", "SECTION_LEVELS")})
 
 
 def reset():
@@ -169,7 +180,18 @@ def faulty_sheet(path):
     d.save(path, incremental=True, encryption=0); d.close()
 
 
+def other_drawing():
+    """A second drawing that reuses mark F1 with a DIFFERENT size - must never borrow YB-176148's F1."""
+    global SCHED, DIMS, LAYOUT, TB, SECT_OF
+    TB = dict(TB, **{"DRAWING NO.": "YB-176149", "STRUCTURE": "866-PR-009D", "TITLE": "FOUNDATION PLAN AND SCHEDULE - PIPE RACK 009D"})
+    SCHED = [("F1", "ISOLATED FOOTING", 2500, 2500, 450, "97.700", "98.150"), ("P1", "PEDESTAL", 600, 600, "-", "TOF", "100.150")]
+    DIMS = {r[0]: (r[2] / 1000, r[3] / 1000) for r in SCHED}
+    LAYOUT = [("A", c, "F1", "P1") for c in (1, 2, 3)] + [("B", c, "F1", "P1") for c in (1, 2)]
+    SECT_OF = {"F1": "A"}
+
+
 if __name__ == "__main__":
+    reset(); other_drawing(); pdf(os.path.join(OUT, "TEST_866-PR-009D_foundation.pdf"))
     reset(); pdf(os.path.join(OUT, "TEST_866-PR-009C_foundation.pdf")); dxf(os.path.join(OUT, "TEST_866-PR-009C_foundation.dxf"))
     reset(); rev01(); pdf(os.path.join(OUT, "TEST_866-PR-009C_foundation_REV01.pdf"))
     faulty_sheet(os.path.join(OUT, "TEST_QA_faulty_sheet.pdf"))

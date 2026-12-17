@@ -84,6 +84,15 @@ def render_view(src: str, ledger: dict, out_dir: str, dpi: int = 110):
             if s.get("bbox"):
                 x0, y0, x1, y1 = s["bbox"]
                 ov["boxes"].append({"element_uid": e["uid"], "kind": "source:" + s["kind"], "dim": name, "x": x0 * k, "y": y0 * k, "w": (x1 - x0) * k, "h": (y1 - y0) * k})
+        sec = e.get("section")
+        if sec and sec.get("region"):
+            x0, y0, x1, y1 = sec["region"]
+            ov["boxes"].append({"element_uid": e["uid"], "kind": "section", "dim": sec["id"], "x": x0 * k, "y": y0 * k, "w": (x1 - x0) * k, "h": (y1 - y0) * k})
+    for iss in ledger["issues"]:
+        if iss.get("bbox") and iss.get("page") in (0, None):
+            x0, y0, x1, y1 = iss["bbox"]
+            ov["boxes"].append({"element_uid": iss.get("element_uid") or "", "kind": "issue:" + iss["severity"], "dim": iss["code"],
+                                "x": x0 * k, "y": y0 * k, "w": (x1 - x0) * k, "h": (y1 - y0) * k})
     with open(os.path.join(out_dir, "overlay.json"), "w") as f:
         json.dump(ov, f)
     return png

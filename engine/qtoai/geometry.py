@@ -9,7 +9,7 @@ import math
 from decimal import Decimal, ROUND_HALF_UP
 from typing import List, Dict, Tuple
 from .model import Element, Quantity, Issue, QS_REVIEW
-from .rules import Ruleset, lib, TRADES
+from .rules import Ruleset, lib, TRADES, AG_COAT_TYPES, GROUT_TYPES
 
 
 def _r(x: float, n: int) -> float:
@@ -51,7 +51,11 @@ class Base:
         ew = self.lib["earthwork"]
         self.dep = 0.0
         if ew in ("PIT", "TRENCH") and bof is not None:
-            self.dep = max(0.0, self.ngl - (bof - (rs["LEAN_THK"] if self.lib["lean"] else 0.0)))
+            self.dep = max(0.0, self.ngl - (bof - (rs["LEAN_THK"] if self.lib["lean"] else 0.0) - (rs["SELECT_FILL_THK"] if self.lib["lean"] else 0.0)))
+        ffl = e.v("FFL")
+        # protection split level: FFL + offset when the drawing gives FFL, else NGL
+        self.split = (ffl + rs["PROT_SPLIT_ABOVE_FFL"]) if ffl is not None else self.ngl
+        self.split_src = f"FFL {ffl} + {rs['PROT_SPLIT_ABOVE_FFL']}" if ffl is not None else f"NGL {self.ngl}"
         self.chv = 0.0   # filled after children pass
         self.cha = 0.0
 
@@ -113,7 +117,8 @@ def calculate(elements: List[Element], rs: Ruleset) -> Tuple[List[Quantity], Lis
                 else:
                     f = "n x d/6 x (Ab + At + 4Am)  (prismoidal, side slope s)"
                     sub = f"{_fmt(n)} x {_fmt(d)}/6 x ({_fmt(Lb)}x{_fmt(Wb)} + {_fmt(Lt)}x{_fmt(Wt)} + 4x{_fmt(Lm)}x{_fmt(Wm)})"
-            sub += f";  depth = NGL {_fmt(b.ngl)} - (BOF {_fmt(b.bof)} - lean {_fmt(LT if lb['lean'] else 0.0)}) = {_fmt(round(d, 4))}"
+            sf = rs["SELECT_FILL_THK"] if lb["lean"] else 0.0
+            sub += f";  depth = NGL {_fmt(b.ngl)} - (BOF {_fmt(b.bof)} - lean {_fmt(LT if lb['lean'] else 0.0)}" + (f" - select fill {_fmt(sf)}" if sf else "") + f") = {_fmt(round(d, 4))}"
             refs = [rs.ref(k) for k in ("LEAN_PROJ", "WORK_SPACE", "SIDE_SLOPE", "LEAN_THK")]
             if lb["earthwork"] == "TRENCH":
                 trade = "EXC_TR"
@@ -129,6 +134,9 @@ def calculate(elements: List[Element], rs: Ruleset) -> Tuple[List[Quantity], Lis
             add(e, "LEAN", lean, "n x (L + 2.proj) x (W + 2.proj) x lean thk",
                 f"{_fmt(n)} x {_fmt(L + 2 * LP)} x {_fmt(W + 2 * LP)} x {_fmt(LT)}" if not circ else f"{_fmt(n)} x pi x {_fmt(L + 2 * LP)}^2/4 x {_fmt(LT)}",
                 {"n": n, "L": L, "W": W}, [rs.ref("LEAN_THK"), rs.ref("LEAN_PROJ")])
+        if lb["lean"] and rs["SELECT_FILL_THK"] > 0 and d > 0:
+            add(e, "SELECT_FILL", _r(n * rs["SELECT_FILL_THK"] * leanA, rnd), "n x lean plan area x select fill thk",
+                f"{_fmt(n)} x {_fmt(round(leanA, 4))} x {_fmt(rs['SELECT_FILL_THK'])}", {}, [rs.ref("SELECT_FILL_THK")])
         if lb["pe"]:
             pe = _r(n * (leanA if lb["lean"] else b.A1), rnd)
             add(e, "PE", pe, "n x lean plan area (or element plan area if no lean)", f"{_fmt(n)} x {_fmt(round(leanA if lb['lean'] else b.A1, 4))}",
@@ -146,22 +154,35 @@ def calculate(elements: List[Element], rs: Ruleset) -> Tuple[List[Quantity], Lis
                 {"n": n, "perimeter": b.P1, "H": H}, [])
         # ---- backfill & disposal
         if exc > 0:
-            raw = exc - lean - b.bgv - b.chv
+            sfv = _r(n * rs["SELECT_FILL_THK"] * leanA, rnd) if lb["lean"] else 0.0
+            raw = exc - lean - sfv - b.bgv - b.chv
             if raw < 0:
                 issues.append(Issue("ERROR", "BACKFILL_NEG", f"{e.mark}: deductions exceed excavation", e.uid))
             bf = _r(max(0.0, raw), rnd)
-            add(e, "BACKFILL", bf, "excavation - lean - element below NGL - children below NGL",
-                f"{_fmt(exc)} - {_fmt(lean)} - {_fmt(b.bgv)} - {_fmt(round(b.chv, 3))}", {"children_bg": b.chv}, [])
+            add(e, "BACKFILL", bf, "excavation - lean" + (" - select fill" if sfv else "") + " - element below NGL - children below NGL",
+                f"{_fmt(exc)} - {_fmt(lean)}" + (f" - {_fmt(sfv)}" if sfv else "") + f" - {_fmt(b.bgv)} - {_fmt(round(b.chv, 3))}", {"children_bg": b.chv}, [])
             disp = exc if rs["DISPOSAL_BASIS"] == "EXC" else _r(exc - bf, rnd)
             add(e, "DISPOSAL", disp, "excavation - backfill" if rs["DISPOSAL_BASIS"] != "EXC" else "excavation",
                 f"{_fmt(exc)} - {_fmt(bf)}" if rs["DISPOSAL_BASIS"] != "EXC" else _fmt(exc), {}, [rs.ref("DISPOSAL_BASIS")])
         # ---- UG coating
         if lb["coat"] and b.bof is not None:
-            side_h = max(0.0, min(H, b.ngl - b.bof))
-            top = max(0.0, b.pa - b.cha) if (exc > 0 and b.bof + H < b.ngl - 1e-9) else 0.0
+            side_h = max(0.0, min(H, b.split - b.bof))
+            top = max(0.0, b.pa - b.cha) if (exc > 0 and b.bof + H < b.split - 1e-9) else 0.0
             coat = _r(n * b.P1 * side_h + top, rnd)
-            add(e, "UG_COAT", coat, "n x perimeter x height below NGL + exposed top (plan - children footprint, if top below NGL)",
-                f"{_fmt(n)} x {_fmt(round(b.P1, 4))} x {_fmt(round(side_h, 4))} + {_fmt(round(top, 4))}", {}, [])
+            add(e, "UG_COAT", coat, "n x perimeter x height below split level + exposed top (plan - children footprint, if top below split)",
+                f"{_fmt(n)} x {_fmt(round(b.P1, 4))} x {_fmt(round(side_h, 4))} + {_fmt(round(top, 4))};  split = {b.split_src}", {}, [rs.ref("PROT_SPLIT_ABOVE_FFL")] if e.v("FFL") is not None else [])
+        # ---- AG protection: sides from NGL up to TOC (top excluded - base plate / grout)
+        if e.element_type in AG_COAT_TYPES and b.bof is not None:
+            top = b.bof + H
+            ag_h = max(0.0, top - max(b.bof, b.split))
+            if ag_h > 1e-9:
+                add(e, "AG_COAT", _r(n * b.P1 * ag_h, rnd), "n x perimeter x height above split level (top of element excluded)",
+                    f"{_fmt(n)} x {_fmt(round(b.P1, 4))} x {_fmt(round(ag_h, 4))};  split = {b.split_src}", {}, ["AG protection rule (assumption: sides only)"])
+        if e.element_type in GROUT_TYPES and e.v("FFL") is not None:
+            add(e, "NS_GROUT", _r(n * b.A1 * rs["GROUT_THK"], rnd), "n x plinth plan area x grout thk",
+                f"{_fmt(n)} x {_fmt(round(b.A1, 4))} x {_fmt(rs['GROUT_THK'])}", {}, [rs.ref("GROUT_THK")])
+        if e.v("AB") is not None:
+            add(e, "ANCHOR_BOLTS", n * e.v("AB"), "n plinths x bolts per plinth (PLINTH SCHEDULE)", f"{_fmt(n)} x {_fmt(e.v('AB'))}", {}, [])
         # ---- rebar
         bbs = e.v("BBS")
         if bbs is not None:

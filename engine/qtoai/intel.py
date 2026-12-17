@@ -21,8 +21,25 @@ PT_MM = 25.4 / 72  # paper mm per PDF point
 LABELS = {"drawing_no": ["DRAWING NO", "DWG NO", "DRAWING NUMBER", "DOC NO"], "revision": ["REV"],
           "title": ["TITLE"], "scale": ["SCALE"], "structure": ["STRUCTURE", "TAG NO", "TAG"]}
 HEAD = {"mark": ["MARK"], "type": ["TYPE", "DESCRIPTION"], "L": ["L ", "L(", "LENGTH", "DIA"], "W": ["W ", "W(", "WIDTH", "B ("],
-        "T": ["D ", "D(", "DEPTH", "THK", "THICK", "H ("], "bof": ["BOF", "BOTTOM"], "toc": ["TOC", "TOP OF CONC", "T.O.C"]}
+        "T": ["D ", "D(", "DEPTH", "THK", "THICK", "H ("], "bof": ["BOF", "BOTTOM"], "toc": ["TOC", "TOP OF CONC", "T.O.C"],
+        "sec": ["SEC", "SECTION", "DETAIL", "DET.", "REF"]}
+SEC_TITLE = re.compile(r"^(?:SECTION|SECT\.?|DETAIL)\s+([A-Z0-9]{1,3})(?:\s*-\s*([A-Z0-9]{1,3}))?$")
+LEVEL_LABELS = [("BOF", r"\b(?:BOF|B\.O\.F|BOTTOM OF (?:FOOTING|FDN|FOUNDATION))\b"), ("TOF", r"\b(?:TOF|T\.O\.F|TOP OF (?:FOOTING|FDN|FOUNDATION))\b"),
+                ("TOP", r"\b(?:TOP|T\.O\.P|TOP OF (?:PEDESTAL|PED|GROUT|CONC))\b"), ("NGL", r"\b(?:NGL|N\.G\.L|EGL|EXISTING GROUND)\b")]
 CHILD_TYPES = ("PEDESTAL", "RC WALL", "RC COLUMN")
+
+
+ORIGIN_FACTOR = {"PDF_TEXT": 1.0, "DXF_TEXT": 1.0, "SHX_COMMENT": 0.97, "OCR": 0.85}
+
+
+def sconf(sp: Span, base: float) -> float:
+    c = base * ORIGIN_FACTOR.get(getattr(sp, "origin", "PDF_TEXT"), 0.8)
+    return round(c * (0.9 if getattr(sp, "raw", "") else 1.0), 3)
+
+
+def stxt(sp: Span) -> str:
+    o = getattr(sp, "origin", "PDF_TEXT")
+    return sp.text + (f"  [OCR read '{sp.raw}']" if getattr(sp, "raw", "") else (f"  [{o}]" if o in ("OCR", "SHX_COMMENT") else ""))
 
 
 def _norm(t: str) -> str:
@@ -70,7 +87,7 @@ def read_title(sh: Sheet) -> Tuple[Dict[str, Dim], List[Issue]]:
                     best = (v.text.strip(), v); break
         if best:
             v, sp = best
-            out[key] = Dim(key, None, "text", Source("EXTRACTED", sh.page, sp.bbox, v, f"title block '{key}'", 0.95))
+            out[key] = Dim(key, None, "text", Source("EXTRACTED", sh.page, sp.bbox, v, f"title block '{key}' ({getattr(sp, 'origin', 'PDF_TEXT')})", sconf(sp, 0.95)))
             out[key].value = v  # text value
         else:
             issues.append(Issue("WARNING" if key in ("structure", "title") else "ERROR", "TITLE_" + key.upper(), f"Title block field '{key}' not found", page=sh.page))
@@ -95,7 +112,16 @@ def read_schedule(sh: Sheet):
     issues = []
     heads = [s for s in sh.spans if _norm(s.text) == "MARK"]
     for hm in heads:
-        row = [s for s in sh.spans if _same_row(s, hm)]
+        # header row = spans on the same line that are CONTIGUOUS with MARK (plan text at the same height must not join the table)
+        same = sorted([s for s in sh.spans if _same_row(s, hm)], key=lambda s: s.x0)
+        h0 = max(hm.y1 - hm.y0, 1e-6)
+        i0 = same.index(hm); row = [hm]
+        for s in same[i0 + 1:]:
+            if s.x0 - row[-1].x1 > 12 * h0: break
+            row.append(s)
+        for s in reversed(same[:i0]):
+            if row[0].x0 - s.x1 > 12 * h0: break
+            row.insert(0, s)
         cols = {}
         for s in row:
             n = _norm(s.text) + " "
@@ -140,6 +166,84 @@ def _num(span: Optional[Span]) -> Optional[float]:
     return float(t) if NUM.match(t) else None
 
 
+# ------------------------------------------------------------------ sections
+def read_sections(sh: Sheet) -> Dict[str, dict]:
+    """SECTION A-A titles -> region below the title -> levels (BOF / TOF / TOP / NGL) and marks shown there."""
+    titles = []
+    for s in sh.spans:
+        m = SEC_TITLE.match(_norm(s.text))
+        if m and (m.group(2) in (None, m.group(1))):
+            titles.append((m.group(1), s))
+    out = {}
+    for sid, t in titles:
+        h = max(t.y1 - t.y0, 1e-6)
+        # region: from the title down to the next title below it (or ~14 text heights), same column band
+        nxt = [o.y0 for _, o in titles if o is not t and abs(o.cx - t.cx) < 40 * h and o.y0 > t.y1]
+        y_hi = min(nxt + [t.y1 + 14 * h])
+        others = [o.x0 for _, o in titles if o is not t and abs(o.cy - t.cy) < h and o.x0 > t.x0]
+        x_hi = min(others + [t.x0 + 16 * h * 2]) - 2
+        reg = [t.x0 - h, t.y0 - h * 0.5, x_hi, y_hi]
+        inside = [s for s in sh.spans if s is not t and reg[0] <= s.cx <= reg[2] and reg[1] <= s.cy <= reg[3]]
+        levels = {}
+        for s in inside:
+            n = _norm(s.text)
+            v = re.search(r"([+-]?\d+\.\d{2,3})", n)
+            if not v: continue
+            for key, pat in LEVEL_LABELS:
+                if re.search(pat, n) and key not in levels:
+                    levels[key] = (float(v.group(1)), s); break
+        marks = [_norm(s.text) for s in inside if MARKLIKE.match(_norm(s.text))]
+        out[sid] = {"id": sid, "title": t.text, "title_bbox": t.bbox, "region": [round(v, 2) for v in reg], "levels": levels, "marks": marks, "page": sh.page}
+    return out
+
+
+def link_sections(sh: Sheet, elements: List[Element], sched: Dict, sections: Dict[str, dict], issues: List[Issue]):
+    by_mark = {e.mark: e for e in elements if not e.parent_mark}
+    for e in elements:
+        par = by_mark.get(e.parent_mark) if e.parent_mark else e
+        if par is None:
+            continue
+        r = sched.get(par.mark, {})
+        sid, how = None, None
+        if r.get("sec") is not None and _norm(r["sec"].text) not in ("-", ""):
+            sid, how = _norm(r["sec"].text), "schedule SEC column"
+        else:
+            hit = [k for k, v in sections.items() if par.mark in v["marks"]]
+            if hit:
+                sid, how = hit[0], f"mark {par.mark} shown in section"
+        if not sid:
+            continue
+        sec = sections.get(sid)
+        if not sec:
+            issues.append(Issue("WARNING", "SECTION_NOT_FOUND", f"{e.mark}: schedule refers to section {sid} but no 'SECTION {sid}-{sid}' found on the sheet", e.uid, sh.page))
+            continue
+        lv = sec["levels"]
+        e.section = {"id": sid, "title": sec["title"], "title_bbox": sec["title_bbox"], "region": sec["region"], "link": how,
+                     "levels": {k: v for k, (v, _) in lv.items()}}
+        checks = [("BOF", "BOF"), ("TOC", "TOF")] if e is par else [("TOC", "TOP")]
+        for dk, lk in checks:
+            if lk not in lv:
+                continue
+            sv, sp = lv[lk]
+            d = e.dims.get(dk)
+            src = Source("EXTRACTED", sh.page, sp.bbox, stxt(sp), f"SECTION {sid}-{sid} / {lk}", sconf(sp, 0.9))
+            if d is None or d.value is None:
+                e.dims[dk] = Dim(dk, sv, "m", src)
+                e.notes.append(f"{dk} taken from section {sid}-{sid} (not in schedule)")
+            elif abs(float(d.value) - sv) > 0.0005:
+                issues.append(Issue("ERROR", "CONFLICT_SECTION", f"{e.mark}: {dk} {d.value} (schedule) vs {sv} in SECTION {sid}-{sid} - QS to confirm",
+                                    e.uid, sh.page, sp.bbox))
+            else:
+                d.source.ref = (d.source.ref or "") + f"; confirmed by SECTION {sid}-{sid}"
+        if "NGL" in lv:
+            sv, sp = lv["NGL"]
+            old = e.dims.get("NGL")
+            if old and old.value is not None and abs(float(old.value) - sv) > 0.0005 and old.source.kind == "EXTRACTED":
+                issues.append(Issue("WARNING", "NGL_DIFFERS", f"{e.mark}: NGL {sv} in section {sid}-{sid} differs from general note {old.value}", e.uid, sh.page, sp.bbox))
+            e.dims["NGL"] = Dim("NGL", sv, "m", Source("EXTRACTED", sh.page, sp.bbox, stxt(sp), f"SECTION {sid}-{sid} / NGL", sconf(sp, 0.9)))
+        e.notes.append(f"Section {sid}-{sid} linked by {how}")
+
+
 # ------------------------------------------------------------------ notes
 def read_notes(sh: Sheet):
     found = {}
@@ -164,6 +268,11 @@ def interpret(sh: Sheet) -> Tuple[Drawing, List[Element], List[Issue], Dict]:
         issues.append(Issue("ERROR", "OCR_REQUIRED", "Page has no vector text (scanned). OCR adapter required - nothing extracted.", page=sh.page))
         return Drawing(sh.source, pages=1, page_size=[sh.width, sh.height]), [], issues, {}
     title, ti = read_title(sh); issues += ti
+    if sh.text_mode == "OCR":
+        issues.append(Issue("WARNING", "OCR_USED", "Text on this sheet was read by OCR (SHX/ROMANS plotted as lines or scanned) - "
+                            "QS must check every value; confidence lowered. " + " ".join(sh.notes), page=sh.page))
+    elif sh.text_mode == "SHX_COMMENT":
+        issues.append(Issue("INFO", "SHX_COMMENTS", "Text read from AutoCAD SHX comments (PDFSHX) - exact text, positions approximate", page=sh.page))
     dwg = Drawing(sh.source, title.get("drawing_no"), title.get("revision"), title.get("title"), title.get("scale"), title.get("structure"),
                   1, [sh.width, sh.height])
     dwg_no = str(title["drawing_no"].value) if "drawing_no" in title else "UNKNOWN"
@@ -184,14 +293,19 @@ def interpret(sh: Sheet) -> Tuple[Drawing, List[Element], List[Issue], Dict]:
     ngl_dim = None
     if "NGL" in notes:
         v, s = notes["NGL"]
-        ngl_dim = Dim("NGL", v, "m", Source("EXTRACTED", sh.page, s.bbox, s.text, "level note", 0.9))
+        ngl_dim = Dim("NGL", v, "m", Source("EXTRACTED", sh.page, s.bbox, stxt(s), "level note", sconf(s, 0.9)))
 
     # title block region = anything right/below the drawing-no label; exclude it and the schedule from plan search
     tb_y = min((d.source.bbox[1] for d in title.values() if d.source.bbox), default=sh.height + 1) - 40
     tb_x = min((d.source.bbox[0] for d in title.values() if d.source.bbox), default=sh.width + 1) - 120
 
+    sections = read_sections(sh)
+
     def in_excluded(s: Span) -> bool:
         if tbox and tbox[0] <= s.cx <= tbox[2] and tbox[1] <= s.cy <= tbox[3]: return True
+        for sec in sections.values():
+            rg = sec["region"]
+            if rg[0] <= s.cx <= rg[2] and rg[1] <= s.cy <= rg[3]: return True
         return s.cy >= tb_y and s.cx >= tb_x
 
     sched = {}
@@ -213,7 +327,7 @@ def interpret(sh: Sheet) -> Tuple[Drawing, List[Element], List[Issue], Dict]:
         if v is None: return None
         unit_mm = mm.get(key) or (key in ("L", "W", "T") and v > 50)
         val = round(v / 1000, 4) if (key in ("L", "W", "T") and unit_mm) else v
-        return Dim(key, val, "m", Source("EXTRACTED", sh.page, sp.bbox, sp.text, f"schedule {mk} / {key}", 0.95))
+        return Dim(key, val, "m", Source("EXTRACTED", sh.page, sp.bbox, stxt(sp), f"schedule {mk} / {key}", sconf(sp, 0.95)))
 
     # classify
     types = {}
@@ -289,6 +403,7 @@ def interpret(sh: Sheet) -> Tuple[Drawing, List[Element], List[Issue], Dict]:
             elements.append(_mk_element(mk, None, types[mk], [], r, mdim, dwg_no, structure, sh, ngl_dim, issues))
         for pm, occs in sorted(by_parent.items(), key=lambda kv: str(kv[0])):
             elements.append(_mk_element(mk, pm, types[mk], occs, r, mdim, dwg_no, structure, sh, ngl_dim, issues, elements))
+    link_sections(sh, elements, sched, sections, issues)
     for mk, cl in conflicts.items():
         mw, mh, bb, L, Wv = cl[0]
         for e in elements:
@@ -301,15 +416,17 @@ def interpret(sh: Sheet) -> Tuple[Drawing, List[Element], List[Issue], Dict]:
     for e in elements:
         g = geo_note.get(e.mark, set())
         e.notes.append("Plan outline vs schedule: " + (", ".join(sorted(g)) if g else "not checked"))
-    meta = {"structure": structure, "drawing_no": dwg_no, "scale": scale, "units_per_m": units_per_m,
-            "schedule_bbox": tbox, "rule_overrides_from_drawing": rule_overrides, "schedule_rows": len(rows)}
+    meta = {"text_mode": sh.text_mode, "fonts": sh.fonts, "reader_notes": sh.notes, "structure": structure, "drawing_no": dwg_no, "scale": scale, "units_per_m": units_per_m,
+            "schedule_bbox": tbox, "sections": {k: {kk: vv for kk, vv in v.items() if kk != "levels"} | {"levels": {a: b[0] for a, b in v["levels"].items()}} for k, v in sections.items()}, "rule_overrides_from_drawing": rule_overrides, "schedule_rows": len(rows)}
     return dwg, elements, issues, meta
 
 
 def _mk_element(mk, parent, et, occs, r, mdim, dwg_no, structure, sh, ngl_dim, issues, existing=None) -> Element:
     uid = f"{dwg_no}|{mk}" + (f"@{parent}" if parent else "")
     n = len(occs)
-    nos = Dim("nos", float(n), "nr", Source("EXTRACTED", sh.page, None, f"{n} occurrences on plan", "plan count", 0.95 if n else 0.0))
+    oc = 0.95 * (0.85 if sh.text_mode == "OCR" else 1.0)
+    nos = Dim("nos", float(n), "nr", Source("EXTRACTED", sh.page, None, f"{n} occurrences on plan" + (" (OCR marks)" if sh.text_mode == "OCR" else ""),
+                                            "plan count", oc if n else 0.0))
     dims = {}
     for k in ("L", "W", "T", "TOC"):
         d = mdim(k if k != "TOC" else "toc", r, mk)

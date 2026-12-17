@@ -1,18 +1,31 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import type { Element, Ledger, Quantity, Status } from "@/lib/types";
-import { API, loadJob, listJobs, upload, postReview, NEXT, type JobFiles } from "@/lib/data";
+import type { Element, Quantity } from "@/lib/types";
+import { API, loadJob, listJobs, jobStatus, upload, postReview, NEXT, STAGES, type JobFiles, type JobInfo } from "@/lib/data";
 
 const Viewer3D = dynamic(() => import("@/components/Viewer3D"), { ssr: false });
 const STATUS_COLOR: Record<string, string> = { QS_REVIEW: "#f2b134", BLOCKED: "#e5484d", QS_VERIFIED: "#3fbf7f", APPROVED: "#1f9d55", REJECTED: "#8a94a3", AI_DETECTED: "#5aa9ff" };
 const SRC_COLOR: Record<string, string> = { EXTRACTED: "#3fbf7f", DERIVED: "#f2b134", RULE: "#5aa9ff", ASSUMED: "#e5484d", USER: "#b48cff" };
 const fmt = (v: number, d = 3) => v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
-type Tab = "element" | "summary" | "issues" | "delta" | "rules" | "audit";
+type Tab = "element" | "qto" | "cover" | "qa" | "summary" | "delta" | "rules" | "audit";
+const TABS: [Tab, string][] = [["element", "Element"], ["qto", "QTO table"], ["cover", "Coverage"], ["qa", "Missing / conflicts"], ["summary", "Summary"], ["delta", "Revision Δ"], ["rules", "Rules"], ["audit", "Audit"]];
+
+/** animated number: counts up when the value changes */
+function Count({ v, d }: { v: number; d: number }) {
+  const [x, setX] = useState(0);
+  useEffect(() => {
+    const t0 = performance.now(), from = 0; let raf = 0;
+    const f = () => { const k = Math.min(1, (performance.now() - t0) / 900); setX(from + (v - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) raf = requestAnimationFrame(f); };
+    f(); return () => cancelAnimationFrame(raf);
+  }, [v]);
+  return <>{fmt(x, d)}</>;
+}
+const STICK: Record<string, string> = { AI_DETECTED: "AI", QS_REVIEW: "REVIEW", BLOCKED: "BLOCKED", QS_VERIFIED: "QS ✓", APPROVED: "APPROVED", REJECTED: "REJ" };
 
 export default function Home() {
   const [job, setJob] = useState<string | null>(null);
-  const [jobs, setJobs] = useState<{ job: string; file: string; state: string; created: string }[]>([]);
+  const [jobs, setJobs] = useState<JobInfo[]>([]);
   const [data, setData] = useState<JobFiles | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("element");
@@ -20,30 +33,62 @@ export default function Home() {
   const [by, setBy] = useState("Prabhu A R");
   const [comment, setComment] = useState("");
   const [msg, setMsg] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [proc, setProc] = useState<JobInfo | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+  const [qf, setQf] = useState({ text: "", trade: "", status: "" });
+  const [stickers, setStickers] = useState(true);
+  const [scan, setScan] = useState(0);
+  const [pal, setPal] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
   const wrap = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number; l: number; t: number } | null>(null);
 
+  useEffect(() => { setJob(new URLSearchParams(window.location.search).get("job")); listJobs().then(setJobs); }, []);
+  useEffect(() => { loadJob(job).then(d => { setData(d); setSel(d?.ledger.elements[0]?.uid ?? null); setScan(s => s + 1); }); }, [job]);
+  useEffect(() => { const i = setInterval(() => setTick(t => t + 1), 3800); return () => clearInterval(i); }, []);
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("job");
-    setJob(q);
-    listJobs().then(setJobs);
+    const k = (ev: KeyboardEvent) => {
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") { ev.preventDefault(); setPal(p => p === null ? "" : null); }
+      if (ev.key === "Escape") setPal(null);
+    };
+    window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, []);
-  useEffect(() => { loadJob(job).then(d => { setData(d); setSel(d?.ledger.elements[0]?.uid ?? null); }); }, [job]);
 
   const L = data?.ledger;
-  useEffect(() => {   // bring the selected element into view on the drawing
-    const b = data?.overlay?.boxes.find(x => x.element_uid === sel && x.kind === "occurrence");
-    if (b && wrap.current) wrap.current.scrollTo({ left: Math.max(0, b.x * zoom - 200), top: Math.max(0, b.y * zoom - 150), behavior: "smooth" });
-  }, [sel, data, zoom]);
+  const ov = data?.overlay ?? null;
   const el = useMemo(() => L?.elements.find(e => e.uid === sel) ?? null, [L, sel]);
+
+  const scrollTo = useCallback((x: number, y: number) => {
+    wrap.current?.scrollTo({ left: Math.max(0, x * zoom - 220), top: Math.max(0, y * zoom - 160), behavior: "smooth" });
+  }, [zoom]);
+  useEffect(() => {
+    const b = ov?.boxes.find(x => x.element_uid === sel && x.kind === "occurrence");
+    if (b) scrollTo(b.x, b.y);
+  }, [sel, ov, scrollTo]);
+
+  // Ctrl/Alt + wheel zoom around the cursor, drag to pan
+  const onWheel = (ev: React.WheelEvent) => {
+    if (!ev.ctrlKey && !ev.metaKey && !ev.altKey) return;
+    ev.preventDefault();
+    const w = wrap.current!; const r = w.getBoundingClientRect();
+    const px = (w.scrollLeft + ev.clientX - r.left) / zoom, py = (w.scrollTop + ev.clientY - r.top) / zoom;
+    const z = Math.min(4, Math.max(0.4, zoom * (ev.deltaY < 0 ? 1.15 : 1 / 1.15)));
+    setZoom(z);
+    requestAnimationFrame(() => { w.scrollLeft = px * z - (ev.clientX - r.left); w.scrollTop = py * z - (ev.clientY - r.top); });
+  };
+  const onDown = (ev: React.MouseEvent) => { const w = wrap.current!; drag.current = { x: ev.clientX, y: ev.clientY, l: w.scrollLeft, t: w.scrollTop }; };
+  const onMove = (ev: React.MouseEvent) => { const d = drag.current; if (!d) return; const w = wrap.current!; w.scrollLeft = d.l - (ev.clientX - d.x); w.scrollTop = d.t - (ev.clientY - d.y); };
+  const onUp = () => { drag.current = null; };
+
   const kpi = useMemo(() => {
     if (!L) return null;
     const t = L.totals, s = (keys: string[]) => keys.reduce((a, k) => a + (t[k] || 0), 0);
-    const pending = L.elements.filter(e => !["QS_VERIFIED", "APPROVED"].includes(e.status)).length;
     return {
-      structures: Object.keys(L.by_structure).length, elements: L.elements.reduce((a, e) => a + Number(e.nos.value || 0), 0),
+      elements: L.elements.reduce((a, e) => a + Number(e.nos.value || 0), 0),
       concrete: s(["CONC_F", "CONC_E"]), excavation: s(["EXC_0_3", "EXC_3_6", "EXC_6_9", "EXC_TR"]),
-      formwork: s(["FW_F", "FW_P", "FW_B", "FW_S", "FW_C"]), rebar: (t.REBAR || 0) / 1000, pending,
+      formwork: s(["FW_F", "FW_P", "FW_B", "FW_S", "FW_C"]), rebar: (t.REBAR || 0) / 1000,
+      pending: L.elements.filter(e => !["QS_VERIFIED", "APPROVED"].includes(e.status)).length,
+      blocked: L.elements.filter(e => e.status === "BLOCKED").length,
       errors: L.issues.filter(i => i.severity === "ERROR").length,
       conf: L.elements.reduce((a, e) => a + e.confidence, 0) / Math.max(1, L.elements.length),
       verified: L.quantities.filter(q => ["QS_VERIFIED", "APPROVED"].includes(q.status)).length / Math.max(1, L.quantities.length),
@@ -56,81 +101,139 @@ export default function Home() {
     const it = items.find(x => x.uid === target); if (!it) return;
     const [to, allowed] = NEXT[action];
     if (!allowed.includes(it.status)) { setMsg(`Cannot ${action} from ${it.status}`); return; }
-    if (it.status === "BLOCKED" && !comment.trim()) { setMsg("BLOCKED item: type the QS resolution comment first"); return; }
+    if (it.status === "BLOCKED" && !comment.trim()) { setMsg("BLOCKED: type the QS resolution comment first"); return; }
     const r = await postReview(job, { target, kind, action, by, comment });
     if (!r.ok) { setMsg(r.error || "failed"); return; }
-    const old = it.status;
-    it.status = to;
+    const old = it.status; it.status = to;
     if (kind === "element") L.quantities.forEach(q => { if (q.element_uid === target && (allowed.includes(q.status) || q.status === old)) q.status = to; });
     L.audit.push({ at: new Date().toISOString().slice(0, 19) + "Z", event: `${action.toUpperCase()} ${kind}`, by, detail: `${target}: ${old} -> ${to}. ${comment}` });
-    setData({ ...data!, ledger: { ...L } }); setMsg(`${action} -> ${to}`); setComment("");
+    setData({ ...data!, ledger: { ...L } }); setMsg(`${action} → ${to}`); setComment("");
   }
 
-  async function onUpload(f: File | undefined) {
-    if (!f) return; setBusy(true); setMsg("Uploading...");
-    const id = await upload(f);
-    if (!id) { setBusy(false); setMsg("Upload failed"); return; }
-    for (let i = 0; i < 300; i++) {
-      await new Promise(r => setTimeout(r, 1000));
-      const s = await fetch(`${API}/api/jobs/${id}`).then(r => r.json());
-      setMsg(`Processing: ${s.state}`);
-      if (s.state === "DONE") { setJob(id); history.replaceState(null, "", `?job=${id}`); listJobs().then(setJobs); break; }
-      if (s.state === "FAILED") { setMsg(`Failed: ${s.error}`); break; }
+  async function onUpload(files: FileList | null) {
+    if (!files?.length) return;
+    let last: string | null = null;
+    for (const f of Array.from(files)) {
+      setProc({ job: "", file: f.name, state: "UPLOADING", created: "", stage: "QUEUED" });
+      const id = await upload(f);
+      if (!id) { setProc({ job: "", file: f.name, state: "FAILED", created: "", error: "upload refused" }); continue; }
+      for (let i = 0; i < 600; i++) {
+        await new Promise(r => setTimeout(r, 700));
+        const s = await jobStatus(id); if (!s) continue;
+        setProc(s);
+        if (s.state === "DONE" || s.state === "FAILED") break;
+      }
+      last = id;
     }
-    setBusy(false);
+    listJobs().then(setJobs);
+    if (last) { setJob(last); history.replaceState(null, "", `?job=${last}`); }
+    setTimeout(() => setProc(null), 4000);
   }
 
-  if (!L || !kpi) return <main className="loading">Loading ledger... {API ? `(API ${API})` : "(demo data)"}</main>;
+  const showSection = (e: Element) => {
+    const b = ov?.boxes.find(x => x.element_uid === e.uid && x.kind === "section");
+    if (b) { scrollTo(b.x, b.y); setFlash(e.uid); setTimeout(() => setFlash(null), 2200); }
+  };
+
+  if (!L || !kpi) return <main className="loading">Loading ledger… {API ? `(API ${API})` : "(demo)"}</main>;
   const d0 = L.drawings[0];
-  const ov = data!.overlay;
+  const meta = L.meta?.[0] || {};
   const qs = el ? L.quantities.filter(q => q.element_uid === el.uid) : [];
   const elIssues = el ? L.issues.filter(i => i.element_uid === el.uid) : [];
+  const emap: Record<string, Element> = Object.fromEntries(L.elements.map(e => [e.uid, e]));
+  const qrows = L.quantities.filter(q => (!qf.trade || q.trade === qf.trade) && (!qf.status || q.status === qf.status) &&
+    (!qf.text || `${emap[q.element_uid]?.mark} ${emap[q.element_uid]?.parent_mark ?? ""} ${q.boq_code}`.toLowerCase().includes(qf.text.toLowerCase())));
+  const sev = ["ERROR", "WARNING", "INFO"];
+  const groups = Object.entries(L.issues.reduce<Record<string, typeof L.issues>>((a, i) => { (a[i.code] ||= []).push(i); return a; }, {}))
+    .sort((a, b) => sev.indexOf(a[1][0].severity) - sev.indexOf(b[1][0].severity));
+  const feed = [
+    `${L.elements.length} element families read · ${kpi.elements} nos`,
+    ...L.issues.filter(i => i.severity !== "INFO").map(i => `${i.severity} · ${i.code}: ${i.message}`),
+    ...Object.entries(L.totals).map(([k, v]) => `${L.trades[k].label} = ${fmt(v)} ${L.trades[k].unit}`),
+  ];
+  const palItems = pal === null ? [] : [
+    ...L.elements.map(e => ({ k: `el:${e.uid}`, t: `${e.mark}${e.parent_mark ? "/" + e.parent_mark : ""} · ${e.element_type}`, go: () => { setSel(e.uid); setTab("element"); } })),
+    ...TABS.map(([t, lb]) => ({ k: `tab:${t}`, t: `Open ${lb}`, go: () => setTab(t) })),
+    ...Object.keys(L.totals).map(k => ({ k: `tr:${k}`, t: `Filter QTO · ${L.trades[k].label}`, go: () => { setQf({ text: "", status: "", trade: k }); setTab("qto"); } })),
+  ].filter(x => x.t.toLowerCase().includes((pal || "").toLowerCase())).slice(0, 12);
+  const trades = Object.keys(L.trades).filter(k => L.totals[k] !== undefined);
+  const covered = (uid: string, t: string) => L.quantities.find(q => q.element_uid === uid && q.trade === t);
+  const missing = L.elements.flatMap(e => Object.values(e.dims).filter(d => d.source.kind === "ASSUMED" || d.value === null).map(d => ({ e, d })));
 
   return (
     <main className="app">
       <header className="top">
-        <div className="brand"><b>QTO-AI</b><span>AI measures · Engine calculates · QS verifies</span></div>
+        <div className="brand"><div className="logo"><span /></div><b>QTO-AI</b><span>AI measures · Engine calculates · QS verifies</span></div>
         <div className="dwg">
           <span>{String(d0?.drawing_no?.value ?? "-")}</span><span>Rev {String(d0?.revision?.value ?? "-")}</span>
-          <span>{String(d0?.structure?.value ?? "")}</span><span className="muted">{L.source.file}</span>
+          <span>{String(d0?.structure?.value ?? "")}</span>
+          <span className={`tm ${meta.text_mode}`}>{meta.text_mode === "OCR" ? "OCR (SHX/ROMANS)" : meta.text_mode === "SHX_COMMENT" ? "SHX comments" : "Vector text"}</span>
         </div>
         <div className="actions">
-          {API ? (<>
-            <select value={job ?? ""} onChange={e => { setJob(e.target.value); history.replaceState(null, "", `?job=${e.target.value}`); }}>
-              <option value="" disabled>Select processed drawing</option>
-              {jobs.map(j => <option key={j.job} value={j.job}>{j.file} · {j.state}</option>)}
-            </select>
-            <label className="btn">{busy ? "Working..." : "Upload drawing"}<input type="file" accept=".pdf,.dxf,.dwg" hidden onChange={e => onUpload(e.target.files?.[0])} /></label>
-          </>) : <span className="pill">DEMO DATA · synthetic test drawing</span>}
+          <select value={job ?? (API ? "" : "demo:rev01")} onChange={e => { setJob(e.target.value); history.replaceState(null, "", `?job=${e.target.value}`); }}>
+            {API && <option value="" disabled>Select processed drawing</option>}
+            {jobs.map(j => <option key={j.job} value={j.job}>{j.drawing_no ? `${j.drawing_no} rev ${j.revision} · ${j.revision_status ?? ""} · ` : ""}{j.file}</option>)}
+          </select>
+          {API ? <label className="btn">Upload drawings<input type="file" multiple accept=".pdf,.dxf,.dwg" hidden onChange={e => onUpload(e.target.files)} /></label>
+            : <span className="pill" title="Results produced by the engine for the bundled synthetic test drawings">DEMO · engine output</span>}
+          <button className="btn ghost" onClick={() => setPal("")} title="Command palette">⌘K</button>
           <a className="btn ghost" href={data!.excel}>Excel</a>
           {data!.pdf && <a className="btn ghost" href={data!.pdf} target="_blank">Marked-up PDF</a>}
         </div>
       </header>
 
+      <div className="ticker"><span className="live">LIVE</span><span key={tick} className="tk">{feed[tick % feed.length]}</span></div>
+      {pal !== null && (<div className="palette" onClick={() => setPal(null)}>
+        <div className="pbox" onClick={e => e.stopPropagation()}>
+          <input autoFocus placeholder="Jump to element, trade or view…" value={pal} onChange={e => setPal(e.target.value)}
+            onKeyDown={e => { if (e.key === "Enter" && palItems[0]) { palItems[0].go(); setPal(null); } }} />
+          {palItems.map(x => <div key={x.k} className="pit" onClick={() => { x.go(); setPal(null); }}>{x.t}</div>)}
+        </div></div>)}
+      {proc && (<section className="proc">
+        <b>{proc.file}</b>
+        {STAGES.map(s => {
+          const idx = STAGES.indexOf(proc.stage || "QUEUED"), me = STAGES.indexOf(s);
+          const cls = proc.state === "FAILED" ? "fail" : me < idx || proc.state === "DONE" ? "done" : me === idx ? "run" : "";
+          return <span key={s} className={`stg ${cls}`}>{s}</span>;
+        })}
+        {proc.error && <span className="bad">{proc.error}</span>}
+        {proc.state === "DONE" && <span className="ok">✓ {proc.drawing_no} rev {proc.revision} · {proc.revision_status} · {proc.errors} errors</span>}
+      </section>)}
+
       <section className="kpis">
-        {[["Structures", kpi.structures, 0, ""], ["Elements (nos)", kpi.elements, 0, ""], ["Concrete", kpi.concrete, 2, "m³"], ["Excavation", kpi.excavation, 2, "m³"],
-          ["Formwork", kpi.formwork, 2, "m²"], ["Rebar", kpi.rebar, 2, "t"], ["Pending QS", kpi.pending, 0, "rows"], ["Errors", kpi.errors, 0, ""],
+        {[["Elements (nos)", kpi.elements, 0, ""], ["Concrete", kpi.concrete, 2, "m³"], ["Excavation", kpi.excavation, 2, "m³"], ["Formwork", kpi.formwork, 2, "m²"],
+          ["Rebar", kpi.rebar, 2, "t"], ["Pending QS", kpi.pending, 0, "rows"], ["Blocked", kpi.blocked, 0, "rows"], ["Errors", kpi.errors, 0, ""],
           ["AI confidence", kpi.conf * 100, 0, "%"], ["Verified qty", kpi.verified * 100, 0, "%"]].map(([k, v, d, u]) => (
-          <div key={String(k)} className={`kpi ${k === "Errors" && Number(v) > 0 ? "bad" : ""}`}><small>{k}</small><b>{fmt(Number(v), Number(d))}</b><i>{u}</i></div>))}
+          <div key={String(k)} className={`kpi ${(k === "Errors" || k === "Blocked") && Number(v) > 0 ? "bad" : ""}`}><small>{k}</small><b><Count v={Number(v)} d={Number(d)} /></b><i>{u}</i></div>))}
       </section>
 
       <section className="grid">
         <div className="panel drawing">
-          <div className="ptitle">Drawing intelligence <span className="muted">click an element · boxes coloured by QS status</span>
-            <input type="range" min={0.6} max={2.5} step={0.1} value={zoom} onChange={e => setZoom(Number(e.target.value))} /></div>
-          <div className="dwgwrap" ref={wrap}>
+          <div className="ptitle">Drawing intelligence <span className="muted">drag = pan · Ctrl+wheel = zoom · click element</span>
+            <button className={`tg ${stickers ? "on" : ""}`} onClick={() => setStickers(x => !x)}>stickers</button>
+            <span className="zoom"><button onClick={() => setZoom(z => Math.max(0.4, z / 1.2))}>−</button>{Math.round(zoom * 100)}%<button onClick={() => setZoom(z => Math.min(4, z * 1.2))}>+</button></span></div>
+          <div className="dwgwrap" ref={wrap} onWheel={onWheel} onMouseDown={onDown} onMouseMove={onMove} onMouseUp={onUp} onMouseLeave={onUp}>
             {ov && data!.image ? (
               <div style={{ position: "relative", width: ov.width * zoom, height: ov.height * zoom }}>
-                <img src={data!.image} width={ov.width * zoom} height={ov.height * zoom} alt="drawing" />
+                <div key={scan} className="scanbeam" />
+                <img src={data!.image} width={ov.width * zoom} height={ov.height * zoom} alt="drawing" draggable={false} />
                 <svg viewBox={`0 0 ${ov.width} ${ov.height}`} width={ov.width * zoom} height={ov.height * zoom} style={{ position: "absolute", inset: 0 }}>
                   {ov.boxes.map((b, i) => {
-                    const e = L.elements.find(x => x.uid === b.element_uid); if (!e) return null;
+                    if (b.kind.startsWith("issue:")) return <rect key={i} x={b.x - 3} y={b.y - 3} width={b.w + 6} height={b.h + 6} fill="none" stroke={b.kind.endsWith("ERROR") ? "#e5484d" : "#f2b134"} strokeWidth={1.5} strokeDasharray="2 2"><title>{b.dim}</title></rect>;
+                    const e = emap[b.element_uid];
+                    if (!e) return null;
                     const on = e.uid === sel;
                     if (b.kind === "occurrence") return (
                       <g key={i} onClick={() => { setSel(e.uid); setTab("element"); }} style={{ cursor: "pointer" }}>
                         <rect x={b.x} y={b.y} width={b.w} height={b.h} fill={on ? "rgba(90,169,255,.18)" : "rgba(0,0,0,0.01)"} stroke={STATUS_COLOR[e.status]} strokeWidth={on ? 3 : 1.6} />
-                        {on && <text x={b.x + 2} y={b.y - 3} fontSize={10} fill="#1f3864" fontWeight={700}>{e.mark}{e.parent_mark ? "/" + e.parent_mark : ""} #{b.n}</text>}
+                        {(on || (stickers && !e.parent_mark)) && <g className="stk" transform={`translate(${b.x},${b.y - 15})`}>
+                          <rect width={46 + 6 * (e.mark.length + (STICK[e.status] || "").length)} height={13} rx={6.5} fill={on ? "#0ea5e9" : "#0f172a"} stroke={STATUS_COLOR[e.status]} />
+                          <text x={6} y={9.6} fontSize={8.5} fill="#fff" fontWeight={700}>{e.mark}{e.parent_mark ? "/" + e.parent_mark : ""} · {STICK[e.status] || e.status} · {Math.round(e.confidence * 100)}%</text></g>}
                       </g>);
+                    if (b.kind === "section") {
+                      if (!on && flash !== e.uid) return null;
+                      return <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} className={flash === e.uid ? "flash" : ""} fill="rgba(180,140,255,.10)" stroke="#8b5cf6" strokeWidth={2} strokeDasharray="6 3" />;
+                    }
                     if (!on) return null;
                     const k = b.kind.split(":")[1];
                     return <rect key={i} x={b.x - 2} y={b.y - 2} width={b.w + 4} height={b.h + 4} fill="none" stroke={SRC_COLOR[k] || "#888"} strokeWidth={2} strokeDasharray="4 2" />;
@@ -141,30 +244,31 @@ export default function Home() {
           <div className="ellist">
             {L.elements.map(e => (
               <button key={e.uid} className={e.uid === sel ? "on" : ""} onClick={() => { setSel(e.uid); setTab("element"); }}>
-                <i style={{ background: STATUS_COLOR[e.status] }} />{e.mark}{e.parent_mark ? `/${e.parent_mark}` : ""} × {Number(e.nos.value)}
+                <i style={{ background: STATUS_COLOR[e.status] }} />{e.mark}{e.parent_mark ? `/${e.parent_mark}` : ""} × {Number(e.nos.value)}{e.section ? <em>§{e.section.id}</em> : null}
               </button>))}
           </div>
         </div>
 
         <div className="side">
-          <div className="panel p3d"><div className="ptitle">3D build-up <span className="muted">{el ? `${el.mark} family · drag to rotate` : ""}</span></div>
-            <Viewer3D ledger={L} selected={el} /></div>
+          <div className="panel p3d"><div className="ptitle">2D → 3D digital twin <span className="muted">built only from ledger values · click a block to select</span></div>
+            <Viewer3D ledger={L} selected={el} onPick={uid => { setSel(uid); setTab("element"); }} /></div>
           <div className="panel tabs">
-            <nav>{(["element", "summary", "issues", "delta", "rules", "audit"] as Tab[]).map(t =>
-              <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{t === "delta" ? "revision Δ" : t}{t === "issues" && L.issues.length ? ` (${L.issues.length})` : ""}</button>)}</nav>
+            <nav>{TABS.map(([t, label]) => <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{label}{t === "qa" ? ` (${L.issues.filter(i => i.severity !== "INFO").length})` : ""}</button>)}</nav>
             <div className="tabbody">
               {tab === "element" && el && (<div>
                 <div className="elhead">
                   <h3>{el.mark}{el.parent_mark ? ` on ${el.parent_mark}` : ""} <small>{el.element_type}</small></h3>
                   <span className="status" style={{ background: STATUS_COLOR[el.status] }}>{el.status}</span>
-                  <span className="pill">conf {Math.round(el.confidence * 100)}%</span>
+                  <span className="ring" style={{ ["--p" as string]: `${Math.round(el.confidence * 100)}` }}><b>{Math.round(el.confidence * 100)}</b></span>
+                  {el.section && <button className="secchip" onClick={() => showSection(el)}>SECTION {el.section.id}-{el.section.id} ↗</button>}
                 </div>
                 <table className="t"><thead><tr><th>Dim</th><th>Value</th><th>Source</th><th>Read as / reference</th></tr></thead><tbody>
                   <tr><td>NOS</td><td><b>{Number(el.nos.value)}</b></td><td><span className="src" style={{ background: SRC_COLOR[el.nos.source.kind] }}>{el.nos.source.kind}</span></td><td>{el.nos.source.text}</td></tr>
                   {Object.entries(el.dims).map(([k, d]) => (<tr key={k}><td>{k}</td><td><b>{d.value === null ? "—" : String(d.value)}</b> {d.unit}</td>
                     <td><span className="src" style={{ background: SRC_COLOR[d.source.kind] }}>{d.source.kind}</span></td><td>{d.source.text ? `"${d.source.text}" · ` : ""}{d.source.ref}</td></tr>))}
                 </tbody></table>
-                {el.notes.map((n, i) => <div key={i} className="note">{n}</div>)}
+                {el.section && <div className="note">Section {el.section.id}-{el.section.id} ({el.section.link}): {Object.entries(el.section.levels).map(([k, v]) => `${k} ${v}`).join(" · ")}</div>}
+                {el.notes.filter(n => !n.startsWith("Section")).map((n, i) => <div key={i} className="note">{n}</div>)}
                 {elIssues.map((i, k) => <div key={k} className={`iss ${i.severity}`}>{i.severity} · {i.code}: {i.message}</div>)}
                 <div className="review">
                   <input value={by} onChange={e => setBy(e.target.value)} placeholder="QS name" />
@@ -176,9 +280,51 @@ export default function Home() {
                   {qs.map(q => (<tr key={q.uid}><td>{L.trades[q.trade]?.label}</td><td className="r"><b>{fmt(q.value)}</b> {q.unit}</td><td className="code">{q.boq_code}</td>
                     <td><div className="f">{q.formula}</div><div className="s">{q.substituted}</div>{q.rule_refs.length > 0 && <div className="rr">{q.rule_refs.join(" · ")}</div>}</td>
                     <td><span className="status" style={{ background: STATUS_COLOR[q.status] }}>{q.status}</span></td>
-                    <td><button className="mini" onClick={() => act("quantity", q.uid, "verify")}>✓</button></td></tr>))}
+                    <td><button className="mini" title="verify this quantity" onClick={() => act("quantity", q.uid, "verify")}>✓</button></td></tr>))}
                 </tbody></table>
               </div>)}
+
+              {tab === "qto" && (<div>
+                <div className="filters">
+                  <input placeholder="search mark / BOQ code" value={qf.text} onChange={e => setQf({ ...qf, text: e.target.value })} />
+                  <select value={qf.trade} onChange={e => setQf({ ...qf, trade: e.target.value })}><option value="">all trades</option>
+                    {Object.keys(L.totals).map(k => <option key={k} value={k}>{L.trades[k].label}</option>)}</select>
+                  <select value={qf.status} onChange={e => setQf({ ...qf, status: e.target.value })}><option value="">all status</option>
+                    {Object.keys(STATUS_COLOR).map(s => <option key={s}>{s}</option>)}</select>
+                  <span className="muted">{qrows.length} rows{qf.trade ? ` · total ${fmt(qrows.reduce((a, q) => a + q.value, 0))} ${L.trades[qf.trade].unit}` : ""}</span>
+                </div>
+                <table className="t"><thead><tr><th>Element</th><th>NOS</th><th>Trade</th><th className="r">Qty</th><th>Unit</th><th>BOQ code</th><th>Status</th></tr></thead><tbody>
+                  {qrows.map(q => { const e = emap[q.element_uid]; return (
+                    <tr key={q.uid} className="click" onClick={() => { setSel(e.uid); setTab("element"); }}>
+                      <td>{e.mark}{e.parent_mark ? `/${e.parent_mark}` : ""}</td><td>{Number(e.nos.value)}</td><td>{L.trades[q.trade].label}</td>
+                      <td className="r">{fmt(q.value)}</td><td>{q.unit}</td><td className="code">{q.boq_code}</td>
+                      <td><span className="status" style={{ background: STATUS_COLOR[q.status] }}>{q.status}</span></td></tr>); })}
+                </tbody></table></div>)}
+
+              {tab === "cover" && (<div>
+                <div className="note">Every element × every trade. ● measured · ○ not applicable by element rules{(L.rules.rules.EXCLUDE_TRADES?.value as string[] | undefined)?.length ? ` · excluded by project rule: ${(L.rules.rules.EXCLUDE_TRADES.value as string[]).join(", ")}` : ""}</div>
+                <div className="covwrap"><table className="t cov"><thead><tr><th>Element</th>{trades.map(t => <th key={t} title={L.trades[t].label}><span>{L.trades[t].label}</span></th>)}</tr></thead><tbody>
+                  {L.elements.map(e => <tr key={e.uid} className="click" onClick={() => { setSel(e.uid); setTab("element"); }}>
+                    <td>{e.mark}{e.parent_mark ? `/${e.parent_mark}` : ""}</td>
+                    {trades.map(t => { const q = covered(e.uid, t); return <td key={t} className="c" title={q ? `${fmt(q.value)} ${q.unit}` : "n/a"}>{q ? <i className="dot" style={{ background: STATUS_COLOR[q.status] }} /> : <i className="dot off" />}</td>; })}</tr>)}
+                </tbody></table></div></div>)}
+
+              {tab === "qa" && (<div>
+                <div className="qagrid">
+                  {sev.map(s => <div key={s} className={`qacard ${s}`}><b>{L.issues.filter(i => i.severity === s).length}</b><small>{s}</small></div>)}
+                  <div className="qacard"><b>{missing.length}</b><small>assumed / missing values</small></div>
+                  <div className="qacard"><b>{kpi.blocked}</b><small>blocked elements</small></div>
+                </div>
+                {meta.reader_notes && meta.reader_notes.length > 0 && <div className="note">Reader: {meta.reader_notes.join(" · ")}</div>}
+                {groups.length === 0 && <div className="note">No issues raised by the engine.</div>}
+                {groups.map(([code, list]) => (<div key={code} className={`grp ${list[0].severity}`}>
+                  <div className="gh">{list[0].severity} · {code} <span className="muted">× {list.length}</span></div>
+                  {list.map((i, k) => <div key={k} className="gi" onClick={() => { if (i.element_uid) { setSel(i.element_uid); setTab("element"); } }}>{i.message}</div>)}
+                </div>))}
+                {missing.length > 0 && <><h4>Assumed / missing values</h4>{missing.map(({ e, d }, k) =>
+                  <div key={k} className="gi" onClick={() => { setSel(e.uid); setTab("element"); }}>{e.mark}{e.parent_mark ? `/${e.parent_mark}` : ""} · {d.name} = {d.value === null ? "—" : String(d.value)} ({d.source.kind}: {d.source.ref})</div>)}</>}
+              </div>)}
+
               {tab === "summary" && (<div>
                 <table className="t"><thead><tr><th>Trade</th><th>BOQ code</th><th className="r">Calculated</th><th className="r">QS verified</th><th>Unit</th></tr></thead><tbody>
                   {Object.entries(L.totals).map(([k, v]) => {
@@ -189,8 +335,6 @@ export default function Home() {
                 <h4>Structure-wise</h4>
                 {Object.entries(L.by_structure).map(([s, t]) => <div key={s} className="note"><b>{s}</b> — concrete {fmt((t.CONC_F || 0) + (t.CONC_E || 0))} m³ · excavation {fmt((t.EXC_0_3 || 0) + (t.EXC_3_6 || 0) + (t.EXC_6_9 || 0) + (t.EXC_TR || 0))} m³ · rebar {fmt((t.REBAR || 0) / 1000)} t</div>)}
               </div>)}
-              {tab === "issues" && (<div>{L.issues.length === 0 && <div className="note">No issues.</div>}
-                {L.issues.map((i, k) => <div key={k} className={`iss ${i.severity}`} onClick={() => { if (i.element_uid) { setSel(i.element_uid); setTab("element"); } }}>{i.severity} · {i.code}: {i.message}</div>)}</div>)}
               {tab === "delta" && (data!.delta ? (<div>
                 <div className="note">{data!.delta.old.file} → {data!.delta.new.file}</div>
                 <table className="t"><thead><tr><th>Change</th><th>Element</th><th>Field</th><th>Old</th><th>New</th></tr></thead><tbody>
@@ -199,7 +343,7 @@ export default function Home() {
                 <table className="t"><thead><tr><th>Trade</th><th className="r">Old</th><th className="r">New</th><th className="r">Net BOQ impact</th></tr></thead><tbody>
                   {Object.values(data!.delta.trade_changes).map(t => <tr key={t.label}><td>{t.label}</td><td className="r">{fmt(t.old)}</td><td className="r">{fmt(t.new)}</td>
                     <td className={`r ${t.delta > 0 ? "up" : t.delta < 0 ? "down" : ""}`}>{t.delta > 0 ? "+" : ""}{fmt(t.delta)} {t.unit}</td></tr>)}
-                </tbody></table></div>) : <div className="note">No previous revision compared for this drawing.</div>)}
+                </tbody></table></div>) : <div className="note">No previous revision of this drawing has been processed.</div>)}
               {tab === "rules" && (<table className="t"><thead><tr><th>Rule</th><th>Value</th><th>Origin</th><th>Spec clause</th></tr></thead><tbody>
                 {Object.values(L.rules.rules).map(r => <tr key={r.id}><td>{r.id}<div className="s">{r.description}</div></td><td>{String(r.value)} {r.unit}</td><td>{r.origin}</td><td className="muted">{r.clause || "— not provided (never invented)"}</td></tr>)}
               </tbody></table>)}
@@ -208,7 +352,7 @@ export default function Home() {
           </div>
         </div>
       </section>
-      <footer className="foot">{L.engine} · rules {L.rules.version} · processed {L.processed_at} · sha256 {L.source.sha256.slice(0, 16)}… · quantities are CALCULATED until a QS verifies them</footer>
+      <footer className="foot">{L.engine} · rules {L.rules.version} · processed {L.processed_at} · {L.source.file} · sha256 {L.source.sha256.slice(0, 16)}… · quantities stay CALCULATED until a QS verifies them</footer>
     </main>
   );
 }

@@ -6,16 +6,22 @@ QTO-AI turns civil foundation drawings into traceable, verifiable quantities. It
 Excel template: the drawing is read, every element is counted on the plan, every dimension keeps the exact place it was
 read from, every quantity keeps its formula, and nothing becomes "approved" until a QS approves it.
 
-![review screen](docs/screenshot_review.png)
+![QTO-AI v0.3](docs/ui_v0.3.png)
 
-## What works today (v0.2 — Phase 1–3 + parts of 4, 5, 6, 7, 8)
+## New in v0.3
+- Tecnicas Reunidas-style sheet profile (slab table, plinth schedule, beams, levels across sheets) tested on real pipe-rack foundation drawings against a manual QS take-off (results kept private).
+- AG coating, select fill, NS grout, anchor bolts; project `BOQ_MAP` / `EXCLUDE_TRADES` rules.
+- 2030 UI: 2D → 3D digital twin with explode and click-to-select, coverage matrix, stickers, live ticker, Ctrl+K palette.
+- See [CHANGELOG](CHANGELOG.md).
+
+## What works today (v0.3 — Phase 1–3 + parts of 4, 5, 6, 7, 8)
 
 | Capability | Status |
 |---|---|
 | Vector PDF reading (text + geometry with coordinates) | ✅ PyMuPDF |
 | DXF reading | ✅ ezdxf |
 | Native DWG | ⚠️ via ODA File Converter → DXF if installed on the server (licence by user). Not bundled, never faked |
-| Scanned PDF (OCR) | ❌ flagged `OCR_REQUIRED`, nothing guessed — later phase |
+| SHX/ROMANS text (outlined glyphs) | ✅ comments layer, else glyph-layer OCR with `OCR_USED` warning |
 | Title block: drawing no, rev, title, scale, structure | ✅ with source bbox |
 | Foundation schedule table reading (MARK / TYPE / L / W / D / BOF / TOC, mm→m) | ✅ |
 | Plan mark counting (F1 × 6 …) without duplicates | ✅ |

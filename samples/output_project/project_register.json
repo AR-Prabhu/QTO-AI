@@ -1,0 +1,347 @@
+{
+ "processed_at": "2026-12-17T12:26:13Z",
+ "files": 3,
+ "register": [
+  {
+   "file": "TEST_866-PR-009C_foundation.pdf",
+   "state": "DONE",
+   "dir": "drawings/001_TEST_866-PR-009C_foundation",
+   "drawing_no": "YB-176148",
+   "revision": "00",
+   "title": "FOUNDATION PLAN AND SCHEDULE - PIPE RACK",
+   "structure": "866-PR-009C",
+   "text_mode": "PDF_TEXT",
+   "elements": 6,
+   "errors": 0,
+   "status": "SUPERSEDED"
+  },
+  {
+   "file": "TEST_866-PR-009C_foundation_REV01.pdf",
+   "state": "DONE",
+   "dir": "drawings/002_TEST_866-PR-009C_foundation_REV01",
+   "drawing_no": "YB-176148",
+   "revision": "01",
+   "title": "FOUNDATION PLAN AND SCHEDULE - PIPE RACK",
+   "structure": "866-PR-009C",
+   "text_mode": "PDF_TEXT",
+   "elements": 8,
+   "errors": 0,
+   "status": "CURRENT"
+  },
+  {
+   "file": "TEST_866-PR-009D_foundation.pdf",
+   "state": "DONE",
+   "dir": "drawings/003_TEST_866-PR-009D_foundation",
+   "drawing_no": "YB-176149",
+   "revision": "00",
+   "title": "FOUNDATION PLAN AND SCHEDULE - PIPE RACK 009D",
+   "structure": "866-PR-009D",
+   "text_mode": "PDF_TEXT",
+   "elements": 2,
+   "errors": 0,
+   "status": "CURRENT"
+  }
+ ],
+ "issues": [],
+ "deltas": [
+  {
+   "old": {
+    "file": "TEST_866-PR-009C_foundation.pdf",
+    "sha256": "86aa1c67a7ca5fd6a5489bab1540ec6a043b81fa684ec31dcf81c67a111ccc3e",
+    "type": "pdf"
+   },
+   "new": {
+    "file": "TEST_866-PR-009C_foundation_REV01.pdf",
+    "sha256": "9ffb38f9cfa6caa657d3bc58482d1bd4b74d76be68a661d58dad15c5e538bb77",
+    "type": "pdf"
+   },
+   "element_changes": [
+    {
+     "change": "DIMENSION",
+     "element": "866-PR-009C F1",
+     "field": "T",
+     "old": 0.5,
+     "new": 0.6,
+     "note": "600"
+    },
+    {
+     "change": "LEVEL",
+     "element": "866-PR-009C F1",
+     "field": "BOF",
+     "old": 97.5,
+     "new": 97.4,
+     "note": "97.400"
+    },
+    {
+     "change": "DIMENSION",
+     "element": "866-PR-009C F2",
+     "field": "L",
+     "old": 3.0,
+     "new": 3.2,
+     "note": "3200"
+    },
+    {
+     "change": "DIMENSION",
+     "element": "866-PR-009C F2",
+     "field": "W",
+     "old": 2.0,
+     "new": 2.2,
+     "note": "2200"
+    },
+    {
+     "change": "NEW",
+     "element": "866-PR-009C F3",
+     "note": "ISOLATED FOOTING x 3"
+    },
+    {
+     "change": "NEW",
+     "element": "866-PR-009C P1/F3",
+     "note": "PEDESTAL (RECT) x 3"
+    }
+   ],
+   "trade_changes": {
+    "AG_COAT": {
+     "label": "AG protection coating (sides above NGL)",
+     "boq_code": "CW04STTR_AC000300S",
+     "unit": "m2",
+     "old": 14.82,
+     "new": 19.5,
+     "delta": 4.68
+    },
+    "BACKFILL": {
+     "label": "Backfill",
+     "boq_code": "CW03BKFD_EM000100S",
+     "unit": "m3",
+     "old": 123.697,
+     "new": 162.346,
+     "delta": 38.649
+    },
+    "CONC_E": {
+     "label": "Concrete - ped/wall/beam/slab",
+     "boq_code": "CW04CO30_EL000000S",
+     "unit": "m3",
+     "old": 7.773,
+     "new": 10.095,
+     "delta": 2.322
+    },
+    "CONC_F": {
+     "label": "Concrete - foundation",
+     "boq_code": "CW04CO30_FD000000S",
+     "unit": "m3",
+     "old": 36.0,
+     "new": 52.335,
+     "delta": 16.335
+    },
+    "DISPOSAL": {
+     "label": "Disposal",
+     "boq_code": "CW03TR_OU000000S",
+     "unit": "m3",
+     "old": 47.615,
+     "new": 67.462,
+     "delta": 19.847
+    },
+    "EXC_0_3": {
+     "label": "Excavation 0-3 m",
+     "boq_code": "CW03EXFD_ATME0000U03",
+     "unit": "m3",
+     "old": 171.312,
+     "new": 229.808,
+     "delta": 58.496
+    },
+    "FW_F": {
+     "label": "Formwork - foundation",
+     "boq_code": "CW04FWSI_FD000100S",
+     "unit": "m2",
+     "old": 51.0,
+     "new": 74.4,
+     "delta": 23.4
+    },
+    "FW_P": {
+     "label": "Formwork - pedestal/wall",
+     "boq_code": "CW04FWSI_PI000100S",
+     "unit": "m2",
+     "old": 49.02,
+     "new": 64.5,
+     "delta": 15.48
+    },
+    "LEAN": {
+     "label": "Lean concrete",
+     "boq_code": "CW04LN_LNFN0005R10",
+     "unit": "m3",
+     "old": 6.192,
+     "new": 8.084,
+     "delta": 1.892
+    },
+    "PE": {
+     "label": "PE sheet",
+     "boq_code": "CW04STTR_PS000100S",
+     "unit": "m2",
+     "old": 82.56,
+     "new": 107.79,
+     "delta": 25.23
+    },
+    "REBAR": {
+     "label": "Rebar (estimate unless BBS)",
+     "boq_code": "CW04RB_SI000200S",
+     "unit": "kg",
+     "old": 4406.0,
+     "new": 6224.5,
+     "delta": 1818.5
+    },
+    "UG_COAT": {
+     "label": "UG protection coating",
+     "boq_code": "CW04STTR_002000S",
+     "unit": "m2",
+     "old": 153.585,
+     "new": 208.575,
+     "delta": 54.99
+    }
+   },
+   "drawing_no": "YB-176148",
+   "from_rev": "00",
+   "to_rev": "01"
+  }
+ ],
+ "totals": {
+  "EXC_0_3": 298.152,
+  "LEAN": 10.818,
+  "PE": 144.24,
+  "CONC_F": 66.398,
+  "FW_F": 96.9,
+  "BACKFILL": 211.463,
+  "DISPOSAL": 86.689,
+  "UG_COAT": 276.725,
+  "REBAR": 8030.2,
+  "CONC_E": 13.695,
+  "FW_P": 88.5,
+  "AG_COAT": 27.3
+ },
+ "by_drawing": {
+  "YB-176148": {
+   "EXC_0_3": 229.808,
+   "LEAN": 8.084,
+   "PE": 107.79,
+   "CONC_F": 52.335,
+   "FW_F": 74.4,
+   "BACKFILL": 162.346,
+   "DISPOSAL": 67.462,
+   "UG_COAT": 208.575,
+   "REBAR": 6224.5,
+   "CONC_E": 10.095,
+   "FW_P": 64.5,
+   "AG_COAT": 19.5
+  },
+  "YB-176149": {
+   "EXC_0_3": 68.344,
+   "LEAN": 2.734,
+   "PE": 36.45,
+   "CONC_F": 14.063,
+   "FW_F": 22.5,
+   "BACKFILL": 49.117,
+   "DISPOSAL": 19.227,
+   "UG_COAT": 68.15,
+   "REBAR": 1805.7,
+   "CONC_E": 3.6,
+   "FW_P": 24.0,
+   "AG_COAT": 7.8
+  }
+ },
+ "trades": {
+  "EXC_0_3": {
+   "label": "Excavation 0-3 m",
+   "unit": "m3",
+   "boq_code": "CW03EXFD_ATME0000U03"
+  },
+  "EXC_3_6": {
+   "label": "Excavation 3-6 m",
+   "unit": "m3",
+   "boq_code": "CW03EXFD_ATME0003R06"
+  },
+  "EXC_6_9": {
+   "label": "Excavation 6-9 m",
+   "unit": "m3",
+   "boq_code": "CW03EXFD_ATME0006R09"
+  },
+  "EXC_TR": {
+   "label": "Trench excavation",
+   "unit": "m3",
+   "boq_code": "CW03EXTR_ATME0000U03"
+  },
+  "BACKFILL": {
+   "label": "Backfill",
+   "unit": "m3",
+   "boq_code": "CW03BKFD_EM000100S"
+  },
+  "DISPOSAL": {
+   "label": "Disposal",
+   "unit": "m3",
+   "boq_code": "CW03TR_OU000000S"
+  },
+  "PE": {
+   "label": "PE sheet",
+   "unit": "m2",
+   "boq_code": "CW04STTR_PS000100S"
+  },
+  "LEAN": {
+   "label": "Lean concrete",
+   "unit": "m3",
+   "boq_code": "CW04LN_LNFN0005R10"
+  },
+  "CONC_F": {
+   "label": "Concrete - foundation",
+   "unit": "m3",
+   "boq_code": "CW04CO30_FD000000S"
+  },
+  "CONC_E": {
+   "label": "Concrete - ped/wall/beam/slab",
+   "unit": "m3",
+   "boq_code": "CW04CO30_EL000000S"
+  },
+  "GROUT": {
+   "label": "Grout",
+   "unit": "m3",
+   "boq_code": "CW04MO_ER000100S"
+  },
+  "FW_F": {
+   "label": "Formwork - foundation",
+   "unit": "m2",
+   "boq_code": "CW04FWSI_FD000100S"
+  },
+  "FW_P": {
+   "label": "Formwork - pedestal/wall",
+   "unit": "m2",
+   "boq_code": "CW04FWSI_PI000100S"
+  },
+  "FW_B": {
+   "label": "Formwork - beam",
+   "unit": "m2",
+   "boq_code": "CW04FWSI_BE000100S"
+  },
+  "FW_S": {
+   "label": "Formwork - slab/soffit",
+   "unit": "m2",
+   "boq_code": "CW04FWSI_SL000100S"
+  },
+  "FW_C": {
+   "label": "Formwork - curved",
+   "unit": "m2",
+   "boq_code": "CW04FWMS_000100S"
+  },
+  "REBAR": {
+   "label": "Rebar (estimate unless BBS)",
+   "unit": "kg",
+   "boq_code": "CW04RB_SI000200S"
+  },
+  "UG_COAT": {
+   "label": "UG protection coating",
+   "unit": "m2",
+   "boq_code": "CW04STTR_002000S"
+  },
+  "AG_COAT": {
+   "label": "AG protection coating (sides above NGL)",
+   "unit": "m2",
+   "boq_code": "CW04STTR_AC000300S"
+  }
+ },
+ "pending_qs": 10
+}

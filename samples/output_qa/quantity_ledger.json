@@ -1,9 +1,9 @@
 {
- "engine": "qto-ai 0.2.0",
- "processed_at": "2026-12-17T11:54:45Z",
+ "engine": "qto-ai 0.3.0",
+ "processed_at": "2026-12-17T12:26:09Z",
  "source": {
   "file": "TEST_QA_faulty_sheet.pdf",
-  "sha256": "3216a14aa5a903d62ec0201bb2344acfa67939c1fe59072e6646c6047e2c407a",
+  "sha256": "5e50c27ccadaca5d53413e5a7ddf09f7c68c88d47124e56177a7e035c6510cfd",
   "type": "pdf"
  },
  "drawings": [
@@ -23,7 +23,7 @@
       734.35
      ],
      "text": "YB-176148",
-     "ref": "title block 'drawing_no'",
+     "ref": "title block 'drawing_no' (PDF_TEXT)",
      "confidence": 0.95
     }
    },
@@ -41,7 +41,7 @@
       747.35
      ],
      "text": "QA",
-     "ref": "title block 'revision'",
+     "ref": "title block 'revision' (PDF_TEXT)",
      "confidence": 0.95
     }
    },
@@ -59,7 +59,7 @@
       760.35
      ],
      "text": "FOUNDATION PLAN AND SCHEDULE - PIPE RACK",
-     "ref": "title block 'title'",
+     "ref": "title block 'title' (PDF_TEXT)",
      "confidence": 0.95
     }
    },
@@ -77,7 +77,7 @@
       786.35
      ],
      "text": "1:100",
-     "ref": "title block 'scale'",
+     "ref": "title block 'scale' (PDF_TEXT)",
      "confidence": 0.95
     }
    },
@@ -95,7 +95,7 @@
       773.35
      ],
      "text": "866-PR-009C",
-     "ref": "title block 'structure'",
+     "ref": "title block 'structure' (PDF_TEXT)",
      "confidence": 0.95
     }
    },
@@ -108,6 +108,12 @@
  ],
  "meta": [
   {
+   "text_mode": "PDF_TEXT",
+   "fonts": [
+    "Helvetica",
+    "Helvetica-Bold"
+   ],
+   "reader_notes": [],
    "structure": "866-PR-009C",
    "drawing_no": "YB-176148",
    "scale": 100.0,
@@ -115,9 +121,61 @@
    "schedule_bbox": [
     694.5034790039062,
     64.59300231933594,
-    1068.8079833984375,
+    1103.1689453125,
     171.92300415039062
    ],
+   "sections": {
+    "A": {
+     "id": "A",
+     "title": "SECTION A-A",
+     "title_bbox": [
+      700.0,
+      280.37,
+      758.5,
+      292.76
+     ],
+     "region": [
+      687.61,
+      274.17,
+      838.0,
+      466.27
+     ],
+     "marks": [
+      "F1"
+     ],
+     "page": 0,
+     "levels": {
+      "TOP": 100.15,
+      "TOF": 98.0,
+      "BOF": 97.5
+     }
+    },
+    "B": {
+     "id": "B",
+     "title": "SECTION B-B",
+     "title_bbox": [
+      840.0,
+      280.37,
+      898.5,
+      292.76
+     ],
+     "region": [
+      827.61,
+      274.17,
+      1234.58,
+      466.27
+     ],
+     "marks": [
+      "F2"
+     ],
+     "page": 0,
+     "levels": {
+      "TOP": 100.15,
+      "TOF": 98.0,
+      "BOF": 97.6
+     }
+    }
+   },
    "rule_overrides_from_drawing": {
     "LEAN_THK": {
      "value": 0.075,
@@ -314,6 +372,11 @@
    "label": "UG protection coating",
    "unit": "m2",
    "boq_code": "CW04STTR_002000S"
+  },
+  "AG_COAT": {
+   "label": "AG protection coating (sides above NGL)",
+   "unit": "m2",
+   "boq_code": "CW04STTR_AC000300S"
   }
  },
  "element_library": {
@@ -573,7 +636,7 @@
        119.09
       ],
       "text": "98.000",
-      "ref": "schedule F1 / toc",
+      "ref": "schedule F1 / toc; confirmed by SECTION A-A",
       "confidence": 0.95
      }
     },
@@ -591,7 +654,7 @@
        119.09
       ],
       "text": "97.500",
-      "ref": "schedule F1 / bof",
+      "ref": "schedule F1 / bof; confirmed by SECTION A-A",
       "confidence": 0.95
      }
     },
@@ -673,8 +736,31 @@
    ],
    "status": "QS_REVIEW",
    "notes": [
+    "Section A-A linked by schedule SEC column",
     "Plan outline vs schedule: MATCH"
    ],
+   "section": {
+    "id": "A",
+    "title": "SECTION A-A",
+    "title_bbox": [
+     700.0,
+     280.37,
+     758.5,
+     292.76
+    ],
+    "region": [
+     687.61,
+     274.17,
+     838.0,
+     466.27
+    ],
+    "link": "schedule SEC column",
+    "levels": {
+     "TOP": 100.15,
+     "TOF": 98.0,
+     "BOF": 97.5
+    }
+   },
    "confidence": 0.5
   },
   {
@@ -766,7 +852,7 @@
        135.09
       ],
       "text": "98.000",
-      "ref": "schedule F2 / toc",
+      "ref": "schedule F2 / toc; confirmed by SECTION B-B",
       "confidence": 0.95
      }
     },
@@ -836,8 +922,31 @@
    ],
    "status": "BLOCKED",
    "notes": [
+    "Section B-B linked by schedule SEC column",
     "Plan outline vs schedule: MISMATCH"
    ],
+   "section": {
+    "id": "B",
+    "title": "SECTION B-B",
+    "title_bbox": [
+     840.0,
+     280.37,
+     898.5,
+     292.76
+    ],
+    "region": [
+     827.61,
+     274.17,
+     1234.58,
+     466.27
+    ],
+    "link": "schedule SEC column",
+    "levels": {
+     "TOP": 100.15,
+     "TOF": 98.0,
+     "BOF": 97.6
+    }
+   },
    "confidence": 0.5
   },
   {
@@ -911,7 +1020,7 @@
        151.09
       ],
       "text": "100.150",
-      "ref": "schedule P1 / toc",
+      "ref": "schedule P1 / toc; confirmed by SECTION A-A",
       "confidence": 0.95
      }
     },
@@ -958,8 +1067,31 @@
    ],
    "status": "QS_REVIEW",
    "notes": [
+    "Section A-A linked by schedule SEC column",
     "Plan outline vs schedule: MATCH"
    ],
+   "section": {
+    "id": "A",
+    "title": "SECTION A-A",
+    "title_bbox": [
+     700.0,
+     280.37,
+     758.5,
+     292.76
+    ],
+    "region": [
+     687.61,
+     274.17,
+     838.0,
+     466.27
+    ],
+    "link": "schedule SEC column",
+    "levels": {
+     "TOP": 100.15,
+     "TOF": 98.0,
+     "BOF": 97.5
+    }
+   },
    "confidence": 0.9
   },
   {
@@ -1033,7 +1165,7 @@
        151.09
       ],
       "text": "100.150",
-      "ref": "schedule P1 / toc",
+      "ref": "schedule P1 / toc; confirmed by SECTION B-B",
       "confidence": 0.95
      }
     },
@@ -1070,8 +1202,31 @@
    ],
    "status": "QS_REVIEW",
    "notes": [
+    "Section B-B linked by schedule SEC column",
     "Plan outline vs schedule: MATCH"
    ],
+   "section": {
+    "id": "B",
+    "title": "SECTION B-B",
+    "title_bbox": [
+     840.0,
+     280.37,
+     898.5,
+     292.76
+    ],
+    "region": [
+     827.61,
+     274.17,
+     1234.58,
+     466.27
+    ],
+    "link": "schedule SEC column",
+    "levels": {
+     "TOP": 100.15,
+     "TOF": 98.0,
+     "BOF": 97.6
+    }
+   },
    "confidence": 0.9
   },
   {
@@ -1127,7 +1282,7 @@
        167.09
       ],
       "text": "100.150",
-      "ref": "schedule P2 / toc",
+      "ref": "schedule P2 / toc; confirmed by SECTION A-A",
       "confidence": 0.95
      }
     },
@@ -1194,8 +1349,31 @@
    ],
    "status": "BLOCKED",
    "notes": [
+    "Section A-A linked by schedule SEC column",
     "Plan outline vs schedule: MATCH"
    ],
+   "section": {
+    "id": "A",
+    "title": "SECTION A-A",
+    "title_bbox": [
+     700.0,
+     280.37,
+     758.5,
+     292.76
+    ],
+    "region": [
+     687.61,
+     274.17,
+     838.0,
+     466.27
+    ],
+    "link": "schedule SEC column",
+    "levels": {
+     "TOP": 100.15,
+     "TOF": 98.0,
+     "BOF": 97.5
+    }
+   },
    "confidence": 0.9
   },
   {
@@ -1251,7 +1429,7 @@
        167.09
       ],
       "text": "100.150",
-      "ref": "schedule P2 / toc",
+      "ref": "schedule P2 / toc; confirmed by SECTION B-B",
       "confidence": 0.95
      }
     },
@@ -1298,8 +1476,31 @@
    ],
    "status": "BLOCKED",
    "notes": [
+    "Section B-B linked by schedule SEC column",
     "Plan outline vs schedule: MATCH"
    ],
+   "section": {
+    "id": "B",
+    "title": "SECTION B-B",
+    "title_bbox": [
+     840.0,
+     280.37,
+     898.5,
+     292.76
+    ],
+    "region": [
+     827.61,
+     274.17,
+     1234.58,
+     466.27
+    ],
+    "link": "schedule SEC column",
+    "levels": {
+     "TOP": 100.15,
+     "TOF": 98.0,
+     "BOF": 97.6
+    }
+   },
    "confidence": 0.9
   }
  ],
@@ -1667,6 +1868,21 @@
    "status": "QS_REVIEW"
   },
   {
+   "uid": "YB-176148|P1@F1:AG_COAT",
+   "element_uid": "YB-176148|P1@F1",
+   "trade": "AG_COAT",
+   "value": 3.12,
+   "unit": "m2",
+   "formula": "n x perimeter x height above NGL (top of element excluded)",
+   "substituted": "2 x 2.4 x 0.65",
+   "inputs": {},
+   "rule_refs": [
+    "AG protection rule (assumption: sides only)"
+   ],
+   "boq_code": "CW04STTR_AC000300S",
+   "status": "QS_REVIEW"
+  },
+  {
    "uid": "YB-176148|P1@F1:REBAR",
    "element_uid": "YB-176148|P1@F1",
    "trade": "REBAR",
@@ -1730,6 +1946,21 @@
    "status": "QS_REVIEW"
   },
   {
+   "uid": "YB-176148|P1@F2:AG_COAT",
+   "element_uid": "YB-176148|P1@F2",
+   "trade": "AG_COAT",
+   "value": 1.56,
+   "unit": "m2",
+   "formula": "n x perimeter x height above NGL (top of element excluded)",
+   "substituted": "1 x 2.4 x 0.65",
+   "inputs": {},
+   "rule_refs": [
+    "AG protection rule (assumption: sides only)"
+   ],
+   "boq_code": "CW04STTR_AC000300S",
+   "status": "QS_REVIEW"
+  },
+  {
    "uid": "YB-176148|P1@F2:REBAR",
    "element_uid": "YB-176148|P1@F2",
    "trade": "REBAR",
@@ -1775,6 +2006,21 @@
    "status": "BLOCKED"
   },
   {
+   "uid": "YB-176148|P2@F1:AG_COAT",
+   "element_uid": "YB-176148|P2@F1",
+   "trade": "AG_COAT",
+   "value": 3.38,
+   "unit": "m2",
+   "formula": "n x perimeter x height above NGL (top of element excluded)",
+   "substituted": "4 x 1.3 x 0.65",
+   "inputs": {},
+   "rule_refs": [
+    "AG protection rule (assumption: sides only)"
+   ],
+   "boq_code": "CW04STTR_AC000300S",
+   "status": "BLOCKED"
+  },
+  {
    "uid": "YB-176148|P2@F2:FW_P",
    "element_uid": "YB-176148|P2@F2",
    "trade": "FW_P",
@@ -1802,6 +2048,21 @@
    "inputs": {},
    "rule_refs": [],
    "boq_code": "CW04STTR_002000S",
+   "status": "BLOCKED"
+  },
+  {
+   "uid": "YB-176148|P2@F2:AG_COAT",
+   "element_uid": "YB-176148|P2@F2",
+   "trade": "AG_COAT",
+   "value": 1.69,
+   "unit": "m2",
+   "formula": "n x perimeter x height above NGL (top of element excluded)",
+   "substituted": "2 x 1.3 x 0.65",
+   "inputs": {},
+   "rule_refs": [
+    "AG protection rule (assumption: sides only)"
+   ],
+   "boq_code": "CW04STTR_AC000300S",
    "status": "BLOCKED"
   }
  ],
@@ -1834,6 +2095,19 @@
    "element_uid": "YB-176148|P2@F2",
    "page": 0,
    "bbox": null
+  },
+  {
+   "severity": "ERROR",
+   "code": "CONFLICT_SECTION",
+   "message": "F2: BOF 97.5 (schedule) vs 97.6 in SECTION B-B - QS to confirm",
+   "element_uid": "YB-176148|F2",
+   "page": 0,
+   "bbox": [
+    915.0,
+    383.55,
+    959.86,
+    391.79
+   ]
   },
   {
    "severity": "ERROR",
@@ -1900,7 +2174,8 @@
   "UG_COAT": 144.42,
   "REBAR": 3588.3,
   "CONC_E": 2.322,
-  "FW_P": 32.25
+  "FW_P": 32.25,
+  "AG_COAT": 9.75
  },
  "by_structure": {
   "866-PR-009C": {
@@ -1914,7 +2189,8 @@
    "UG_COAT": 144.42,
    "REBAR": 3588.3,
    "CONC_E": 2.322,
-   "FW_P": 32.25
+   "FW_P": 32.25,
+   "AG_COAT": 9.75
   }
  },
  "workflow": [
@@ -1927,10 +2203,10 @@
  ],
  "audit": [
   {
-   "at": "2026-12-17T11:54:45Z",
+   "at": "2026-12-17T12:26:09Z",
    "event": "PROCESSED",
-   "by": "qto-ai 0.2.0",
-   "detail": "6 elements, 30 quantities, 9 issues"
+   "by": "qto-ai 0.3.0",
+   "detail": "6 elements, 34 quantities, 10 issues"
   }
  ]
 }

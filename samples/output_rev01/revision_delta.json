@@ -1,12 +1,12 @@
 {
  "old": {
   "file": "TEST_866-PR-009C_foundation.pdf",
-  "sha256": "764ac7946f501d27956910c585e627ce79ba4e1dd1a7f7dd8db46bdd310df26f",
+  "sha256": "86aa1c67a7ca5fd6a5489bab1540ec6a043b81fa684ec31dcf81c67a111ccc3e",
   "type": "pdf"
  },
  "new": {
   "file": "TEST_866-PR-009C_foundation_REV01.pdf",
-  "sha256": "e9689a9d6c5d68dec5735876fe9b57fb5dbad9e9447b6ede01f0c22028ceb5c0",
+  "sha256": "9ffb38f9cfa6caa657d3bc58482d1bd4b74d76be68a661d58dad15c5e538bb77",
   "type": "pdf"
  },
  "element_changes": [
@@ -54,6 +54,14 @@
   }
  ],
  "trade_changes": {
+  "AG_COAT": {
+   "label": "AG protection coating (sides above NGL)",
+   "boq_code": "CW04STTR_AC000300S",
+   "unit": "m2",
+   "old": 14.82,
+   "new": 19.5,
+   "delta": 4.68
+  },
   "BACKFILL": {
    "label": "Backfill",
    "boq_code": "CW03BKFD_EM000100S",

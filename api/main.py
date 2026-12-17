@@ -3,7 +3,7 @@
 Run:  uvicorn api.main:app --reload   (from repo root, after `pip install -r api/requirements.txt`)
 """
 from __future__ import annotations
-import datetime as dt, json, os, shutil, sys, uuid, threading
+import datetime as dt, json, os, re, shutil, sys, uuid, threading
 from typing import Optional, Literal
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,11 +15,12 @@ sys.path.insert(0, os.path.join(ROOT, "engine"))
 from qtoai.pipeline import process, save          # noqa: E402
 from qtoai.excel import export                     # noqa: E402
 from qtoai.delta import compare                    # noqa: E402
+from qtoai.project import rev_key                  # noqa: E402
 
 DATA = os.environ.get("QTOAI_DATA", os.path.join(ROOT, "data"))
 MAX_MB = int(os.environ.get("QTOAI_MAX_MB", "200"))
 ALLOWED = {".pdf", ".dxf", ".dwg"}
-app = FastAPI(title="QTO-AI", version="0.2.0")
+app = FastAPI(title="QTO-AI", version="0.3.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 _lock = threading.Lock()
 
@@ -35,24 +36,65 @@ def jdir(job: str) -> str:
     return d
 
 
+_slock = threading.RLock()
+
+
+def _read(p):
+    with _slock:
+        with open(p) as f:
+            return json.load(f)
+
+
 def _status(jid, **kw):
+    """job.json read-modify-write under a lock, written atomically (tmp + replace) so readers never see half a file."""
     p = os.path.join(DATA, "jobs", jid, "job.json")
-    st = json.load(open(p)) if os.path.exists(p) else {}
-    st.update(kw); json.dump(st, open(p, "w"), indent=1)
-    return st
+    with _slock:
+        st = _read(p) if os.path.exists(p) else {}
+        st.update(kw)
+        tmp = p + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(st, f, indent=1)
+        os.replace(tmp, p)
+        return st
 
 
 def _run(job: str, path: str, rules: Optional[str]):
     out = os.path.join(DATA, "jobs", job)
     try:
-        _status(job, state="PROCESSING", started=now())
-        led = process(path, rules)
+        _status(job, state="PROCESSING", started=now(), stages=[])
+
+        def prog(stage, detail=""):
+            st = _status(job)
+            _status(job, stage=stage, stages=st.get("stages", []) + [{"stage": stage, "at": now(), "detail": detail}])
+        led = process(path, rules, prog)
+        prog("EXPORTING", "ledger, Excel, marked-up PDF, preview")
+        d0 = led["drawings"][0] if led["drawings"] else {}
+        dno = (d0.get("drawing_no") or {}).get("value") or os.path.basename(path)
+        rev = str((d0.get("revision") or {}).get("value") or "")
+        # revision register inside the project: previous revisions of the same drawing are superseded, delta made automatically
+        proj = _status(job).get("project", "default")
+        prev = [j for j in jobs() if j.get("project") == proj and j.get("drawing_no") == dno and j["job"] != job and j.get("state") == "DONE"]
+        delta_from = None
+        if prev:
+            older = [j for j in prev if rev_key(j.get("revision", "")) <= rev_key(rev)]
+            if older:
+                base = max(older, key=lambda j: (rev_key(j.get("revision", "")), j.get("created", "")))
+                old_led = json.load(open(os.path.join(DATA, "jobs", base["job"], "quantity_ledger.json")))
+                dl = compare(old_led, led); dl["from_rev"], dl["to_rev"] = base.get("revision"), rev
+                json.dump(dl, open(os.path.join(out, "revision_delta.json"), "w"), indent=1)
+                delta_from = base["job"]
+            for j in prev:
+                if rev_key(j.get("revision", "")) <= rev_key(rev):
+                    _status(j["job"], revision_status="SUPERSEDED", superseded_by=job)
+        newer = [j for j in prev if rev_key(j.get("revision", "")) > rev_key(rev)]
         save(led, out)
         export(led, os.path.join(out, "QTO_report.xlsx"))
         if path.lower().endswith(".pdf"):
             from qtoai.markup import markup_pdf, render_view
             markup_pdf(path, led, os.path.join(out, "marked_up.pdf")); render_view(path, led, out)
-        _status(job, state="DONE", finished=now(), elements=len(led["elements"]),
+        _status(job, state="DONE", stage="DONE", finished=now(), elements=len(led["elements"]), drawing_no=dno, revision=rev,
+                text_mode=led["meta"][0].get("text_mode") if led["meta"] else None, delta_from=delta_from,
+                revision_status="SUPERSEDED" if newer else "CURRENT",
                 errors=sum(1 for i in led["issues"] if i["severity"] == "ERROR"))
     except Exception as ex:   # error recovery: job keeps the message, source file kept for retry
         _status(job, state="FAILED", error=str(ex), finished=now())
@@ -60,6 +102,8 @@ def _run(job: str, path: str, rules: Optional[str]):
 
 @app.post("/api/drawings")
 async def upload(file: UploadFile = File(...), project: str = "default"):
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", project):
+        raise HTTPException(400, "invalid project name")
     ext = os.path.splitext(file.filename or "")[1].lower()
     if ext not in ALLOWED:
         raise HTTPException(400, f"Unsupported file type {ext}; allowed {sorted(ALLOWED)}")
@@ -83,13 +127,26 @@ async def upload(file: UploadFile = File(...), project: str = "default"):
 def jobs():
     base = os.path.join(DATA, "jobs")
     if not os.path.isdir(base): return []
-    return sorted([json.load(open(os.path.join(base, j, "job.json"))) for j in os.listdir(base)
+    return sorted([_read(os.path.join(base, j, "job.json")) for j in os.listdir(base)
                    if os.path.exists(os.path.join(base, j, "job.json"))], key=lambda x: x.get("created", ""), reverse=True)
+
+
+@app.get("/api/projects/{project}/register")
+def register(project: str):
+    """Drawing register of a project + totals over CURRENT revisions only."""
+    js = [j for j in jobs() if j.get("project") == project]
+    totals = {}
+    for j in js:
+        if j.get("state") == "DONE" and j.get("revision_status") == "CURRENT":
+            led = json.load(open(os.path.join(DATA, "jobs", j["job"], "quantity_ledger.json")))
+            for k, v in led["totals"].items():
+                totals[k] = round(totals.get(k, 0) + v, 3)
+    return {"project": project, "drawings": js, "totals": totals}
 
 
 @app.get("/api/jobs/{job}")
 def job(job: str):
-    return json.load(open(os.path.join(jdir(job), "job.json")))
+    return _read(os.path.join(jdir(job), "job.json"))
 
 
 @app.get("/api/jobs/{job}/ledger")

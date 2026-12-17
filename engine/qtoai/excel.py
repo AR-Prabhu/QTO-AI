@@ -1,5 +1,6 @@
 """Excel report from the ledger (values = engine results; formulas kept as text in CALC_LEDGER for re-checking)."""
 from __future__ import annotations
+import json
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter as CL
@@ -135,7 +136,8 @@ def export(ledger: dict, path: str, delta: dict | None = None):
     for i, t in enumerate(["RULE", "VALUE", "UNIT", "ORIGIN (default / drawing note / project file)", "SPEC CLAUSE (QS to fill - never invented)"]): _h(qa, rr, i + 1, t)
     for k, v in ledger["rules"]["rules"].items():
         rr += 1
-        for j, x in enumerate([k, v["value"], v["unit"], v["origin"], v["clause"]]): _c(qa, rr, j + 1, x, bg="FFF9DB" if j == 4 else None)
+        val = v["value"] if isinstance(v["value"], (int, float, str)) or v["value"] is None else (json.dumps(v["value"]) if v["value"] else "-")
+        for j, x in enumerate([k, val, v["unit"], v["origin"], v["clause"]]): _c(qa, rr, j + 1, x, bg="FFF9DB" if j == 4 else None)
     rr += 3
     for i, t in enumerate(["AT", "EVENT", "BY", "DETAIL"]): _h(qa, rr, i + 1, t)
     for a in ledger["audit"]:

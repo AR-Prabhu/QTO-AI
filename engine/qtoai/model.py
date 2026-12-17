@@ -61,6 +61,7 @@ class Element:
     occurrences: List[Occurrence] = field(default_factory=list)
     status: str = AI_DETECTED
     notes: List[str] = field(default_factory=list)
+    section: Optional[Dict[str, Any]] = None     # plan-to-section link + levels read in that section
 
     def v(self, key: str, default=None):
         d = self.dims.get(key)

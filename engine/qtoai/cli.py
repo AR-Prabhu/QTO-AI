@@ -12,7 +12,19 @@ def main(argv=None):
     p = sub.add_parser("process", help="drawing -> ledger, marked-up PDF, Excel")
     p.add_argument("drawing"); p.add_argument("--rules"); p.add_argument("--out", default="qto_output")
     p.add_argument("--compare", help="previous revision quantity_ledger.json")
+    pp = sub.add_parser("project", help="many drawings / a folder -> register, revisions, project totals")
+    pp.add_argument("paths", nargs="+"); pp.add_argument("--rules"); pp.add_argument("--out", default="qto_project")
+    pp.add_argument("--no-markup", action="store_true")
     a = ap.parse_args(argv)
+    if a.cmd == "project":
+        from .project import process_project
+        reg = process_project(a.paths, a.out, a.rules, not a.no_markup)
+        for r in reg["register"]:
+            print(f"  {r.get('status', r['state']):<11}{r['file']:<42}{str(r.get('drawing_no')):<14}rev {r.get('revision', '')}")
+        for i in reg["issues"]:
+            print(f"  [{i['severity']}] {i['code']}: {i['message']}")
+        print(f"project: {len(reg['by_drawing'])} current drawings, {len(reg['deltas'])} revision deltas -> {a.out}")
+        return 0
     led = process(a.drawing, a.rules)
     os.makedirs(a.out, exist_ok=True)
     delta = None

@@ -34,6 +34,11 @@ DEFAULT_RULES: Dict[str, Rule] = {r.id: r for r in [
     Rule("REBAR_MIN", 40, "kg/m3", "Rebar ratio check lower limit"),
     Rule("REBAR_MAX", 250, "kg/m3", "Rebar ratio check upper limit"),
     Rule("ROUND", 3, "dec", "Rounding of every quantity"),
+    Rule("SELECT_FILL_THK", 0.0, "m", "Select fill under lean concrete (0 = none); added to excavation depth"),
+    Rule("GROUT_THK", 0.025, "m", "Non-shrink grout under plinth base plates"),
+    Rule("PROT_SPLIT_ABOVE_FFL", 0.1, "m", "UG / AG protection split = FFL + this (used only when FFL is on the drawing; otherwise NGL)"),
+    Rule("BOQ_MAP", {}, "-", "Project BOQ code per trade, overrides the default codes"),
+    Rule("EXCLUDE_TRADES", [], "-", "Trades not measured on this project (e.g. PE sheet) - listed, never silently dropped"),
 ]}
 
 # element library = ELEM_LIB / SUMMARY part C of the workbooks
@@ -54,6 +59,7 @@ ELEMENT_LIB = {
     "SLAB ON GRADE":           ("RECT", "N", False, True, "F", "F", False, False, 60),
     "TANK RING WALL":          ("LIN", "PIT", True, True, "F", "C", False, True, 110),
     "EPOXY GROUT":             ("RECT", "N", False, False, "G", "N", False, False, 0),
+    "PLINTH BEAM (ON FOUNDATION)": ("RECT", "N", False, False, "E", "B", False, True, 120),
 }
 LIB_FIELDS = ["shape", "earthwork", "lean", "pe", "conc", "fw", "soffit", "coat", "rebar_density"]
 
@@ -65,7 +71,7 @@ def lib(element_type: str) -> dict:
     return dict(zip(LIB_FIELDS, t))
 
 
-# trade -> (label, unit, BOQ code)  - sample codes from the user's 70300-2510 BOQ
+# trade -> (label, unit, BOQ code)  - sample code format; replace per project with BOQ_MAP
 TRADES = {
     "EXC_0_3":  ("Excavation 0-3 m", "m3", "CW03EXFD_ATME0000U03"),
     "EXC_3_6":  ("Excavation 3-6 m", "m3", "CW03EXFD_ATME0003R06"),
@@ -85,7 +91,14 @@ TRADES = {
     "FW_C":     ("Formwork - curved", "m2", "CW04FWMS_000100S"),
     "REBAR":    ("Rebar (estimate unless BBS)", "kg", "CW04RB_SI000200S"),
     "UG_COAT":  ("UG protection coating", "m2", "CW04STTR_002000S"),
+    "AG_COAT":  ("AG protection coating (sides above split level)", "m2", "CW04STTR_AC000300S"),
+    "SELECT_FILL": ("Select fill under lean", "m3", "CW03BKFD_SF000000S"),
+    "NS_GROUT": ("Non-shrink grout under base plates", "m3", "CW04MO_NS000100S"),
+    "ANCHOR_BOLTS": ("Anchor bolts (count - weight from AB table)", "nr", "CW04ABST_CS030U350"),
 }
+# element types that get above-ground protection on their sides between NGL and TOC
+AG_COAT_TYPES = {"PEDESTAL (RECT)", "PEDESTAL (CIRC)", "RC WALL", "PLINTH BEAM (ON FOUNDATION)"}
+GROUT_TYPES = {"PEDESTAL (RECT)", "PEDESTAL (CIRC)"}
 
 
 class Ruleset:
