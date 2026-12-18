@@ -1,11 +1,12 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import type { Element, Quantity } from "@/lib/types";
+import type { Element, Quantity, Ledger } from "@/lib/types";
 import { API, loadJob, listJobs, jobStatus, upload, postReview, NEXT, STAGES, type JobFiles, type JobInfo } from "@/lib/data";
 
 const Viewer3D = dynamic(() => import("@/components/Viewer3D"), { ssr: false });
 import FourD from "@/components/FourD";
+import Tolerance from "@/components/Tolerance";
 import { t as tx, tradeLabel, typeLabel, type Lang } from "@/lib/i18n";
 import { build4D, loadRates, PHASES, phaseName } from "@/lib/cost";
 import { rowValue, elementRefs, qtyFromRows, exportLbdXlsx } from "@/lib/lbd";
@@ -17,6 +18,21 @@ const TABS: [Tab, string][] = [["element", "t_element"], ["lbd", "t_lbd"], ["qto
 type Theme = "dark-cyber" | "executive-gold";
 const pref = (k: string, d: string) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
 const setPref = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* storage blocked */ } };
+
+const baseName = (L: Ledger) => String(L.drawings[0]?.drawing_no?.value ?? L.source.file).replace(/[^\w.-]+/g, "_");
+function downloadText(name: string, text: string, type: string) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+/** one line per quantity with element, dims and formula - opens in Excel */
+function toCsv(L: Ledger) {
+  const esc = (v: unknown) => { const s = v === null || v === undefined ? "" : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const em = Object.fromEntries(L.elements.map(e => [e.uid, e]));
+  const head = ["drawing", "element", "parent", "type", "nos", "L", "W", "T", "trade", "label", "boq_code", "qty", "unit", "status", "formula", "substituted"];
+  const lines = L.quantities.map(q => { const e = em[q.element_uid]; const d = (k: string) => e.dims[k]?.value ?? "";
+    return [e.drawing_no, e.mark, e.parent_mark ?? "", e.element_type, e.nos.value, d("L"), d("W"), d("T"), q.trade, L.trades[q.trade].label, q.boq_code ?? "", q.value, q.unit, q.status, q.formula, q.substituted].map(esc).join(","); });
+  return "\uFEFF" + [head.join(","), ...lines].join("\r\n");
+}
 
 /** animated number: counts up when the value changes */
 function Count({ v, d }: { v: number; d: number }) {
@@ -56,6 +72,8 @@ export default function Home() {
   const [t4, setT4] = useState<number | null>(null);
   const [sound, setSound] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [flags, setFlags] = useState<Record<string, boolean>>({});   // QA issues flagged for follow-up (this session)
+  const [sidePanel, setSidePanel] = useState<"4d" | "tol">("4d");
   const T = (k: string) => tx(k, lang);
   const TL = (k: string) => tradeLabel(k, data?.ledger.trades[k]?.label ?? k, lang);
   useEffect(() => { setTheme(pref("qtoai.theme", "dark-cyber") as Theme); setLang(pref("qtoai.lang", "en") as Lang); }, []);
@@ -253,6 +271,8 @@ export default function Home() {
             <button onClick={() => exportLbdXlsx(L).catch(() => setMsg("Excel export failed"))}>LxBxD measurement (Excel, live formulas)</button>
             {API && <a href={data!.excel}>Full QTO report (Excel: SUMMARY · LxBxD · MEASUREMENT · CALC_LEDGER · QA)</a>}
             {data!.pdf && <a href={data!.pdf} target="_blank">{T("pdf")}</a>}
+            <button onClick={() => downloadText(`${baseName(L)}_QTO.csv`, toCsv(L), "text/csv")}>QTO lines (CSV)</button>
+            <button onClick={() => downloadText(`${baseName(L)}_ledger.json`, JSON.stringify(L, null, 1), "application/json")}>Full ledger with provenance (JSON)</button>
             <button onClick={() => window.print()}>Print / PDF of this screen</button></div></details>
         </div>
       </header>
@@ -330,7 +350,10 @@ export default function Home() {
               {t4 === null ? <button className="tg fdgo" onClick={() => setT4(0)}>▶ {T("fourd")}</button>
                 : <span className="fdtag">{T("fourd")} · {phaseName(PHASES[Math.max(0, Math.min(3, Math.ceil(t4) - 1))], lang)}</span>}</div>
             <Viewer3D ledger={L} selected={el} phase={t4} light={theme === "executive-gold"} tamil={lang === "ta"} onPick={uid => { setSel(uid); setTab("element"); }} />
-            {t4 !== null && <FourD ledger={L} lang={lang} t={t4} setT={setT4} sound={sound} />}</div>
+            <div className="subtabs"><button className={sidePanel === "4d" ? "on" : ""} onClick={() => { setSidePanel("4d"); if (t4 === null) setT4(0); }}>4D build &amp; progress</button>
+              <button className={sidePanel === "tol" ? "on" : ""} onClick={() => { setSidePanel("tol"); setT4(null); }}>Tolerance / sensitivity</button></div>
+            {sidePanel === "4d" && t4 !== null && <FourD ledger={L} lang={lang} t={t4} setT={setT4} sound={sound} />}
+            {sidePanel === "tol" && <Tolerance ledger={L} label={TL} />}</div>
           <div className="panel tabs">
             <nav>{TABS.map(([t, label]) => <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{T(label)}{t === "qa" ? ` (${L.issues.filter(i => i.severity !== "INFO").length})` : ""}</button>)}</nav>
             <div className="tabbody">
@@ -413,18 +436,29 @@ export default function Home() {
                 {groups.length === 0 && <div className="note">No issues raised by the engine.</div>}
                 {groups.map(([code, list]) => (<div key={code} className={`grp ${list[0].severity}`}>
                   <div className="gh">{list[0].severity} · {code} <span className="muted">× {list.length}</span></div>
-                  {list.map((i, k) => <div key={k} className="gi" onClick={() => { if (i.element_uid) { setSel(i.element_uid); setTab("element"); } }}>{i.message}</div>)}
+                  {list.map((i, k) => { const id = `${code}|${i.element_uid}|${k}`; const e = L.elements.find(x => x.uid === i.element_uid);
+                    const st = flags[id] ? "FLAGGED" : e && ["QS_VERIFIED", "APPROVED"].includes(e.status) ? "RESOLVED" : e?.status === "REJECTED" ? "REJECTED" : "OPEN";
+                    return (<div key={k} className="gi qi">
+                      <span className="msg" onClick={() => { if (i.element_uid) { setSel(i.element_uid); setTab("element"); } }}>{i.message}</span>
+                      <span className={`ist ${st}`}>{st}</span>
+                      {e && <span className="qbtn">
+                        <button title="verify the element (QS)" onClick={() => act("element", e.uid, "verify")}>✓ Verify</button>
+                        <button title="approve (after verify)" onClick={() => act("element", e.uid, "approve")}>Approve</button>
+                        <button title="reject the element" onClick={() => act("element", e.uid, "reject")}>Reject</button>
+                        <button className={flags[id] ? "on" : ""} title="flag for follow-up / RFI" onClick={() => setFlags(f => ({ ...f, [id]: !f[id] }))}>⚑ Flag</button></span>}
+                    </div>); })}
                 </div>))}
                 {missing.length > 0 && <><h4>Assumed / missing values</h4>{missing.map(({ e, d }, k) =>
                   <div key={k} className="gi" onClick={() => { setSel(e.uid); setTab("element"); }}>{e.mark}{e.parent_mark ? `/${e.parent_mark}` : ""} · {d.name} = {d.value === null ? "—" : String(d.value)} ({d.source.kind}: {d.source.ref})</div>)}</>}
               </div>)}
 
               {tab === "summary" && (<div>
-                <table className="t"><thead><tr><th>Trade</th><th>BOQ code</th><th className="r">Calculated</th><th className="r">QS verified</th><th>Unit</th></tr></thead><tbody>
+                <table className="t"><thead><tr><th>Trade</th><th>BOQ code</th><th className="r">Calculated</th><th className="r">QS verified</th><th className="r">Selected {el ? el.mark : ""}</th><th>Unit</th></tr></thead><tbody>
                   {Object.entries(L.totals).map(([k, v]) => {
                     const ver = L.quantities.filter(q => q.trade === k && ["QS_VERIFIED", "APPROVED"].includes(q.status)).reduce((a, q) => a + q.value, 0);
                     return (<tr key={k}><td>{TL(k)}<div className="s">{lang === "ta" ? L.trades[k].label : ""}</div></td><td className="code">{L.trades[k].boq_code}</td><td className="r">{fmt(v)}</td>
-                      <td className="r"><div className="bar"><span style={{ width: `${Math.min(100, (ver / (v || 1)) * 100)}%` }} /></div>{fmt(ver)}</td><td>{L.trades[k].unit}</td></tr>);
+                      <td className="r"><div className="bar"><span style={{ width: `${Math.min(100, (ver / (v || 1)) * 100)}%` }} /></div>{fmt(ver)}</td>
+                      <td className="r">{(() => { const q = el && L.quantities.find(x => x.element_uid === el.uid && x.trade === k); return q ? <b className="selq">{fmt(q.value)}</b> : ""; })()}</td><td>{L.trades[k].unit}</td></tr>);
                   })}</tbody></table>
                 <h4>Structure-wise</h4>
                 {Object.entries(L.by_structure).map(([s, t]) => <div key={s} className="note"><b>{s}</b> — concrete {fmt((t.CONC_F || 0) + (t.CONC_E || 0))} m³ · excavation {fmt((t.EXC_0_3 || 0) + (t.EXC_3_6 || 0) + (t.EXC_6_9 || 0) + (t.EXC_TR || 0))} m³ · rebar {fmt((t.REBAR || 0) / 1000)} t</div>)}

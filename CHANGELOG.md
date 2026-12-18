@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 — 2026-12-18
+- **Tolerance / sensitivity** panel beside the 3D twin: plan dims ± mm and depth/height ± mm re-run every LxBxD row (links kept), showing − / as-read / + and ± % per trade; > 5 % flagged red. No rates.
+- **QA cards with review controls**: each issue shows OPEN / FLAGGED / RESOLVED / REJECTED and Verify · Approve · Reject · ⚑ Flag (flags are session follow-ups / RFI markers; the state machine still blocks illegal transitions).
+- **Exports**: QTO lines CSV and full ledger JSON added to the ⬇ Export menu (beside LxBxD Excel, full report, marked-up PDF, print).
+- Summary tab shows the selected element's quantity per trade.
+
 ## 0.6.0 — 2026-12-18
 - **LxBxD measurement**: every quantity now carries its Nos × L × B × D × factor rows (deductions negative, "from above" links for backfill / disposal / rebar estimate). A test proves the rows reproduce every engine quantity (samples + real drawings).
 - **Excel**: new `LxBxD` sheet with live formulas — row QTY = ±PRODUCT(Nos:Factor), element sub-totals ROUND(SUM), trade totals SUMIF, CHECK column vs engine (must be 0). SUMMARY and MEASUREMENT now link to it by formula. Inputs blue, deductions red, landscape print setup.

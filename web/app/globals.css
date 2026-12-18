@@ -307,3 +307,24 @@ body::after { background-image:
 :root[data-theme="executive-gold"] .expm { background: #fff; box-shadow: 0 16px 40px rgba(15,35,66,.15); } :root[data-theme="executive-gold"] .expm a:hover, :root[data-theme="executive-gold"] .expm button:hover { background: #fdf6e3; }
 .dwg { flex-wrap: nowrap; } .dwg span:nth-child(n+3) { display: none; }
 @media (min-width: 1800px) { .dwg span:nth-child(n+3) { display: inline-flex; } }
+
+/* ===== v0.7 ===== */
+.subtabs { display: flex; gap: 4px; padding: 6px 12px 0; border-top: 1px solid var(--line); }
+.subtabs button { background: transparent; border: 1px solid var(--line); color: var(--mute); border-radius: 999px; padding: 4px 11px; font-size: 11.5px; cursor: pointer; }
+.subtabs button.on { background: linear-gradient(135deg, #38bdf8, #a78bfa); color: #020617; border-color: transparent; font-weight: 700; }
+:root[data-theme="executive-gold"] .subtabs button.on { background: #0f2342; color: #f5d77a; }
+.tol { padding: 8px 12px 10px; display: grid; gap: 8px; }
+.tolc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; font-size: 11.5px; color: var(--mute); }
+.tolc input { width: 100%; padding: 0; border: 0; background: transparent; accent-color: #38bdf8; } .tolc b { color: var(--ink); }
+.tolt td, .tolt th { font-size: 11.5px; padding: 3px 8px; }
+.tp { padding: 1px 7px; border-radius: 999px; background: rgba(52,211,153,.15); color: #34d399; font-weight: 700; }
+.tp.mid { background: rgba(251,191,36,.15); color: #fbbf24; } .tp.hi { background: rgba(251,113,133,.18); color: #fb7185; }
+.qi { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; }
+.qi .msg { cursor: pointer; } .qi .qbtn { grid-column: 1 / -1; display: flex; gap: 5px; flex-wrap: wrap; }
+.qbtn button { background: transparent; border: 1px solid var(--line); color: var(--ink); border-radius: 999px; padding: 2px 10px; font-size: 11px; cursor: pointer; }
+.qbtn button:hover { border-color: #38bdf8; } .qbtn button.on { background: #f59e0b; color: #1f1300; border-color: #f59e0b; }
+.ist { font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; letter-spacing: .3px; }
+.ist.OPEN { background: rgba(56,189,248,.15); color: #7dd3fc; } .ist.FLAGGED { background: rgba(245,158,11,.2); color: #f59e0b; }
+.ist.RESOLVED { background: rgba(52,211,153,.18); color: #34d399; } .ist.REJECTED { background: rgba(251,113,133,.18); color: #fb7185; }
+.selq { color: #7dd3fc; } :root[data-theme="executive-gold"] .selq { color: #b8860b; }
+:root[data-theme="executive-gold"] .qbtn button { color: #0f2342; }

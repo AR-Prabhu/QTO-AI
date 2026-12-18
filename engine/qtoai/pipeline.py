@@ -9,7 +9,7 @@ from .rules import Ruleset, TRADES, ELEMENT_LIB
 from .geometry import calculate, totals
 from .model import to_dict, Issue, QS_REVIEW
 
-ENGINE_VERSION = "qto-ai 0.6.0"
+ENGINE_VERSION = "qto-ai 0.7.0"
 BLOCKED = "BLOCKED"
 
 
