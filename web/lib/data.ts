@@ -32,7 +32,7 @@ async function cloudProcess(file: File, onStage: (s: string) => void): Promise<s
       stage("READING"); r = await fetch("/api/qto", { method: "POST", body: fd, headers: hdr });
     } else {
       const { upload } = await import("@vercel/blob/client");
-      const b = await upload(`qto-tmp/${file.name}`, file, { access: "public", handleUploadUrl: "/api/blob", clientPayload: accessKey(), multipart: file.size > 50 * 1024 * 1024 });
+      const b = await upload(`qto-tmp/${file.name}`, file, { access: "private", handleUploadUrl: "/api/blob", clientPayload: accessKey(), multipart: file.size > 50 * 1024 * 1024 });
       blobUrl = b.url;
       stage("READING"); r = await fetch("/api/qto", { method: "POST", body: JSON.stringify({ url: b.url, name: file.name }), headers: { ...hdr, "Content-Type": "application/json" } });
     }

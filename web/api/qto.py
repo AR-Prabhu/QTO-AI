@@ -68,7 +68,9 @@ async def run(req: Request, file: UploadFile | None = File(None)):
             if urlparse(url).scheme != "https" or not host.endswith(".blob.vercel-storage.com"):
                 raise HTTPException(400, "only a Vercel Blob upload URL is accepted")
             name = _safe_name(body.get("name"))
-            with urllib.request.urlopen(url, timeout=60) as r:
+            tok = os.environ.get("BLOB_READ_WRITE_TOKEN", "")      # private Blob store: read with the project token
+            rq = urllib.request.Request(url, headers={"Authorization": f"Bearer {tok}"} if tok else {})
+            with urllib.request.urlopen(rq, timeout=60) as r:
                 data = r.read(MAX + 1)
         if len(data) > MAX:
             raise HTTPException(413, "file larger than 200 MB")
