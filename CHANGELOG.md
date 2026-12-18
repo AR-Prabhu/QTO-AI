@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 — 2026-12-18
+- **LxBxD measurement**: every quantity now carries its Nos × L × B × D × factor rows (deductions negative, "from above" links for backfill / disposal / rebar estimate). A test proves the rows reproduce every engine quantity (samples + real drawings).
+- **Excel**: new `LxBxD` sheet with live formulas — row QTY = ±PRODUCT(Nos:Factor), element sub-totals ROUND(SUM), trade totals SUMIF, CHECK column vs engine (must be 0). SUMMARY and MEASUREMENT now link to it by formula. Inputs blue, deductions red, landscape print setup.
+- **Web**: LxBxD tab (row-by-row, ✓ = engine), ⬇ Export menu; LxBxD Excel is built in the browser (works in the offline demo file too).
+- Richer backgrounds: aurora + blueprint grid with nodes and a slow light sweep (dark), engineering-paper grid (gold).
+
 ## 0.5.0 — 2026-12-17
 - **Theme toggle**: Dark Cyber ↔ Executive Light / Titanium-Gold (ivory #FAF8F5, white cards, navy #0F2342, gold #B8860B/#C59B27), print / PDF styles for boardroom use. Choice remembered in the browser.
 - **EN ↔ தமிழ்** quick switch: UI labels, KPI names, tabs, trade names, element types, 3D legend. BOQ codes, marks, numbers and units stay unchanged.

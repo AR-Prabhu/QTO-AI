@@ -35,6 +35,81 @@ def _title(ws, t, sub):
     ws.sheet_view.showGridLines = False
 
 
+GOLD, IVORY, SUBF = "B8860B", "FAF8F5", "FFF2CC"
+
+
+def lbd_sheet(wb, ledger: dict, sub: str):
+    """LxBxD measurement book: every quantity as Nos x L x B x D x factor rows with live Excel formulas,
+    element sub-totals, trade totals and a check against the engine value."""
+    ws = wb.create_sheet("LxBxD", 0)
+    _title(ws, "LxBxD MEASUREMENT - Nos x L x B x D with formulas (change any dimension and the totals follow)", sub)
+    ws["A3"] = ("QTY = (+1 / -1) x PRODUCT(Nos, L, B, D, Factor) - blank cells are skipped.  Sub-total = ROUND(SUM, dp).  "
+                "ENGINE = value in the ledger; CHECK must be 0.  Rows marked 'from above' link to that element's other sub-total.")
+    ws["A3"].font = Font(name=F, size=8, italic=True, color="595959")
+    hd = [("SR", 5), ("DRAWING", 13), ("ELEMENT", 11), ("BOQ CODE", 21), ("DESCRIPTION", 52), ("NOS", 6), ("L (m)", 9), ("B (m)", 9),
+          ("D (m)", 9), ("FACTOR", 9), ("+/-", 5), ("QTY", 12), ("UNIT", 6), ("ENGINE", 11), ("CHECK", 9)]
+    for i, (t, w) in enumerate(hd): _h(ws, 5, i + 1, t, w)
+    ws.row_dimensions[5].height = 22
+    emap = {e["uid"]: e for e in ledger["elements"]}
+    order = [k for k in ledger["trades"] if k in ledger["totals"]]
+    subcell, total_cell = {}, {}
+    # pass 1: row numbers (refs can point forward, e.g. rebar -> concrete)
+    plan_rows, r = [], 6
+    for k in order:
+        qs = [q for q in ledger["quantities"] if q["trade"] == k]
+        r += 1                                       # trade header
+        for q in qs:
+            plan_rows.append((k, q, r)); r += len(q["rows"])
+            subcell[(q["element_uid"], k)] = f"L{r}"; r += 1
+        total_cell[k] = r; r += 2
+    # pass 2: write
+    r, sr = 6, 0
+    for k in order:
+        tr = ledger["trades"][k]
+        start = r
+        for c in range(1, 16):
+            x = ws.cell(row=r, column=c); x.fill = fill(NAVY); x.font = Font(name=F, bold=True, color="FFFFFF", size=9)
+        ws.cell(row=r, column=2, value=k); ws.cell(row=r, column=4, value=tr["boq_code"]); ws.cell(row=r, column=5, value=tr["label"])
+        ws.cell(row=r, column=13, value=tr["unit"]); r += 1
+        for (kk, q, rr0) in [x for x in plan_rows if x[0] == k]:
+            e = emap[q["element_uid"]]
+            el = e["mark"] + (f"/{e['parent_mark']}" if e.get("parent_mark") else "")
+            first = r
+            for row in q["rows"]:
+                sr += 1
+                _c(ws, r, 1, sr); _c(ws, r, 2, e["drawing_no"]); _c(ws, r, 3, el); _c(ws, r, 4, q["boq_code"]); _c(ws, r, 5, row["desc"])
+                _c(ws, r, 6, row["n"], "0"); _c(ws, r, 7, row["L"], "0.000"); _c(ws, r, 8, row["B"], "0.000"); _c(ws, r, 9, row["D"], "0.000")
+                _c(ws, r, 10, row["f"], "0.000000" if row["f"] is not None and abs(row["f"] - round(row["f"], 3)) > 1e-12 else "0.000")
+                if row.get("ref"):
+                    ref = subcell.get((q["element_uid"], row["ref"]))
+                    _c(ws, r, 7, f"={ref}" if ref else 0, "0.000", bg="DDEBF7")
+                _c(ws, r, 11, row["sign"], "+0;-0")
+                core = f"K{r}*PRODUCT(F{r}:J{r})"
+                _c(ws, r, 12, f"=ROUND({core},{row['r']})" if row.get("r") is not None else f"={core}", NUM)
+                _c(ws, r, 13, q["unit"])
+                for c in (6, 7, 8, 9, 10):
+                    if ws.cell(row=r, column=c).value is not None and not str(ws.cell(row=r, column=c).value).startswith("="):
+                        ws.cell(row=r, column=c).font = Font(name=F, size=9, color="0000FF")   # inputs blue
+                if row["sign"] < 0:
+                    for c in (5, 12): ws.cell(row=r, column=c).font = Font(name=F, size=9, color="C00000")
+                r += 1
+            _c(ws, r, 3, el, bold=True); _c(ws, r, 5, f"Sub-total {el} - {tr['label']}", bold=True, bg=SUBF)
+            _c(ws, r, 12, f"=ROUND(SUM(L{first}:L{r - 1}),{q.get('dp', 3)})", NUM, True, SUBF); _c(ws, r, 13, q["unit"], bg=SUBF)
+            _c(ws, r, 14, q["value"], NUM); _c(ws, r, 15, f"=ROUND(L{r}-N{r},6)", NUM)
+            assert f"L{r}" == subcell[(q["element_uid"], k)]
+            r += 1
+        _c(ws, r, 5, f"TOTAL {tr['label']}", bold=True, bg="E2EFDA")
+        _c(ws, r, 12, f'=SUMIF(E{start}:E{r - 1},"Sub-total*",L{start}:L{r - 1})', NUM, True, "E2EFDA"); _c(ws, r, 13, tr["unit"], bold=True, bg="E2EFDA")
+        _c(ws, r, 14, ledger["totals"][k], NUM, True); _c(ws, r, 15, f"=ROUND(L{r}-N{r},6)", NUM, True)
+        assert r == total_cell[k]
+        r += 2
+    ws.conditional_formatting.add(f"O6:O{r}", FormulaRule(formula=['AND(ISNUMBER(O6),O6<>0)'], fill=fill("F8CBAD")))
+    ws.freeze_panes = "F6"
+    ws.print_title_rows = "5:5"; ws.page_setup.orientation = "landscape"; ws.page_setup.fitToWidth = 1; ws.page_setup.fitToHeight = 0
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    return subcell, total_cell
+
+
 def export(ledger: dict, path: str, delta: dict | None = None):
     wb = Workbook()
     trades = [k for k in ledger["trades"] if k in ledger["totals"]]
@@ -82,6 +157,12 @@ def export(ledger: dict, path: str, delta: dict | None = None):
         x = ws.cell(row=leg, column=3 + i * 2, value=k); x.fill = fill(c); x.font = Font(name=F, size=8)
     ws.conditional_formatting.add(f"N5:N{r - 1}", FormulaRule(formula=['N5="BLOCKED"'], fill=fill("F8CBAD")))
     ws.freeze_panes = "F5"
+    subcell, total_cell = lbd_sheet(wb, ledger, sub)
+    for rr in range(5, 5 + len(ledger["elements"])):
+        e = ledger["elements"][rr - 5]
+        for j, k in enumerate(trades):
+            if (e["uid"], k) in subcell:
+                ws.cell(row=rr, column=len(cols) + 1 + j, value=f"=LxBxD!{subcell[(e['uid'], k)]}")
 
     # ---------------- CALC_LEDGER
     cl = wb.create_sheet("CALC_LEDGER")
@@ -106,7 +187,7 @@ def export(ledger: dict, path: str, delta: dict | None = None):
         tr = ledger["trades"][k]; rr = 5 + i
         n = len({q["element_uid"] for q in ledger["quantities"] if q["trade"] == k})
         ver = sum(q["value"] for q in ledger["quantities"] if q["trade"] == k and q["status"] in ("QS_VERIFIED", "APPROVED"))
-        for j, v in enumerate([tr["label"], tr["boq_code"], tr["unit"], ledger["totals"][k], ver, n]): _c(sm, rr, j + 1, v, NUM if j in (3, 4) else None)
+        for j, v in enumerate([tr["label"], tr["boq_code"], tr["unit"], f"=LxBxD!L{total_cell[k]}", ver, n]): _c(sm, rr, j + 1, v, NUM if j in (3, 4) else None)
     r0 = 7 + len(trades)
     sm.cell(row=r0 - 1, column=1, value="STRUCTURE-WISE").font = Font(name=F, bold=True, size=11, color=NAVY)
     _h(sm, r0, 1, "STRUCTURE")
@@ -158,4 +239,6 @@ def export(ledger: dict, path: str, delta: dict | None = None):
             rr += 1
             for j, x in enumerate([v["label"], v["boq_code"], v["old"], v["new"], v["delta"], v["unit"]]):
                 _c(dl, rr, j + 1, x, NUM if j in (2, 3, 4) else None, bg=("C6EFCE" if v["delta"] < 0 else "F8CBAD") if j == 4 and v["delta"] else None)
+    wb.move_sheet("SUMMARY", -wb.sheetnames.index("SUMMARY"))   # SUMMARY first, then LxBxD
+    wb.active = 0
     wb.save(path)

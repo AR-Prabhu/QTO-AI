@@ -1,6 +1,6 @@
 {
  "engine": "qto-ai 0.3.0",
- "processed_at": "2026-12-17T12:26:08Z",
+ "processed_at": "2026-12-18T03:28:16Z",
  "source": {
   "file": "TEST_866-PR-009C_foundation_REV01.pdf",
   "sha256": "9ffb38f9cfa6caa657d3bc58482d1bd4b74d76be68a661d58dad15c5e538bb77",
@@ -307,6 +307,46 @@
     "description": "Rounding of every quantity",
     "origin": "Workbook default (assumption)",
     "clause": ""
+   },
+   "SELECT_FILL_THK": {
+    "id": "SELECT_FILL_THK",
+    "value": 0.0,
+    "unit": "m",
+    "description": "Select fill under lean concrete (0 = none); added to excavation depth",
+    "origin": "Workbook default (assumption)",
+    "clause": ""
+   },
+   "GROUT_THK": {
+    "id": "GROUT_THK",
+    "value": 0.025,
+    "unit": "m",
+    "description": "Non-shrink grout under plinth base plates",
+    "origin": "Workbook default (assumption)",
+    "clause": ""
+   },
+   "PROT_SPLIT_ABOVE_FFL": {
+    "id": "PROT_SPLIT_ABOVE_FFL",
+    "value": 0.1,
+    "unit": "m",
+    "description": "UG / AG protection split = FFL + this (used only when FFL is on the drawing; otherwise NGL)",
+    "origin": "Workbook default (assumption)",
+    "clause": ""
+   },
+   "BOQ_MAP": {
+    "id": "BOQ_MAP",
+    "value": {},
+    "unit": "-",
+    "description": "Project BOQ code per trade, overrides the default codes",
+    "origin": "Workbook default (assumption)",
+    "clause": ""
+   },
+   "EXCLUDE_TRADES": {
+    "id": "EXCLUDE_TRADES",
+    "value": [],
+    "unit": "-",
+    "description": "Trades not measured on this project (e.g. PE sheet) - listed, never silently dropped",
+    "origin": "Workbook default (assumption)",
+    "clause": ""
    }
   }
  },
@@ -402,9 +442,24 @@
    "boq_code": "CW04STTR_002000S"
   },
   "AG_COAT": {
-   "label": "AG protection coating (sides above NGL)",
+   "label": "AG protection coating (sides above split level)",
    "unit": "m2",
    "boq_code": "CW04STTR_AC000300S"
+  },
+  "SELECT_FILL": {
+   "label": "Select fill under lean",
+   "unit": "m3",
+   "boq_code": "CW03BKFD_SF000000S"
+  },
+  "NS_GROUT": {
+   "label": "Non-shrink grout under base plates",
+   "unit": "m3",
+   "boq_code": "CW04MO_NS000100S"
+  },
+  "ANCHOR_BOLTS": {
+   "label": "Anchor bolts (count - weight from AB table)",
+   "unit": "nr",
+   "boq_code": "CW04ABST_CS030U350"
   }
  },
  "element_library": {
@@ -572,6 +627,17 @@
    "soffit": false,
    "coat": false,
    "rebar_density": 0
+  },
+  "PLINTH BEAM (ON FOUNDATION)": {
+   "shape": "RECT",
+   "earthwork": "N",
+   "lean": false,
+   "pe": false,
+   "conc": "E",
+   "fw": "B",
+   "soffit": false,
+   "coat": true,
+   "rebar_density": 120
   }
  },
  "elements": [
@@ -2048,7 +2114,21 @@
     "EXC_BAND_2=6.0 m (Workbook default (assumption))"
    ],
    "boq_code": "CW03EXFD_ATME0000U03",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Excavation (L + 2 offset) x (W + 2 offset) x depth",
+     "n": 6.0,
+     "L": 3.2,
+     "B": 3.2,
+     "D": 2.174999999999997,
+     "f": null,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F1:LEAN",
@@ -2068,7 +2148,21 @@
     "LEAN_PROJ=0.1 m (Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1))"
    ],
    "boq_code": "CW04LN_LNFN0005R10",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Lean (L + 2 proj) x (W + 2 proj) x thk",
+     "n": 6.0,
+     "L": 3.2,
+     "B": 3.2,
+     "D": 0.075,
+     "f": null,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F1:PE",
@@ -2085,7 +2179,21 @@
     "LEAN_PROJ=0.1 m (Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1))"
    ],
    "boq_code": "CW04STTR_PS000100S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "PE sheet plan area",
+     "n": 6.0,
+     "L": 3.2,
+     "B": 3.2,
+     "D": null,
+     "f": null,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F1:CONC_F",
@@ -2103,7 +2211,21 @@
    },
    "rule_refs": [],
    "boq_code": "CW04CO30_FD000000S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Concrete L x W x H (H = T = 0.6)",
+     "n": 6.0,
+     "L": 3.0,
+     "B": 3.0,
+     "D": 0.6,
+     "f": null,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F1:FW_F",
@@ -2120,7 +2242,32 @@
    },
    "rule_refs": [],
    "boq_code": "CW04FWSI_FD000100S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Formwork sides - faces along L",
+     "n": 6.0,
+     "L": 3.0,
+     "B": null,
+     "D": 0.6,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Formwork sides - faces along W",
+     "n": 6.0,
+     "L": 3.0,
+     "B": null,
+     "D": 0.6,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F1:BACKFILL",
@@ -2135,7 +2282,65 @@
    },
    "rule_refs": [],
    "boq_code": "CW03BKFD_EM000100S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Excavation (from above)",
+     "n": null,
+     "L": null,
+     "B": null,
+     "D": null,
+     "f": null,
+     "sign": 1,
+     "ref": "EXC_0_3",
+     "r": null
+    },
+    {
+     "desc": "Less lean (from above)",
+     "n": null,
+     "L": null,
+     "B": null,
+     "D": null,
+     "f": null,
+     "sign": -1,
+     "ref": "LEAN",
+     "r": null
+    },
+    {
+     "desc": "Less F1 below NGL (H below NGL = 0.6)",
+     "n": 6.0,
+     "L": 3.0,
+     "B": 3.0,
+     "D": 0.6,
+     "f": null,
+     "sign": -1,
+     "ref": null,
+     "r": 3
+    },
+    {
+     "desc": "Less P1 below NGL (H below NGL = 1.5)",
+     "n": 2.0,
+     "L": 0.6,
+     "B": 0.6,
+     "D": 1.5,
+     "f": null,
+     "sign": -1,
+     "ref": null,
+     "r": 3
+    },
+    {
+     "desc": "Less P2 below NGL (H below NGL = 1.5)",
+     "n": 4.0,
+     "L": 0.65,
+     "B": 0.65,
+     "D": 1.5,
+     "f": null,
+     "sign": -1,
+     "ref": null,
+     "r": 3
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F1:DISPOSAL",
@@ -2150,7 +2355,32 @@
     "DISPOSAL_BASIS=EXC-BF (Workbook default (assumption))"
    ],
    "boq_code": "CW03TR_OU000000S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Excavation (from above)",
+     "n": null,
+     "L": null,
+     "B": null,
+     "D": null,
+     "f": null,
+     "sign": 1,
+     "ref": "EXC_0_3",
+     "r": null
+    },
+    {
+     "desc": "Less backfill (from above)",
+     "n": null,
+     "L": null,
+     "B": null,
+     "D": null,
+     "f": null,
+     "sign": -1,
+     "ref": "BACKFILL",
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F1:UG_COAT",
@@ -2158,12 +2388,70 @@
    "trade": "UG_COAT",
    "value": 94.79,
    "unit": "m2",
-   "formula": "n x perimeter x height below NGL + exposed top (plan - children footprint, if top below NGL)",
-   "substituted": "6 x 12 x 0.6 + 51.59",
+   "formula": "n x perimeter x height below split level + exposed top (plan - children footprint, if top below split)",
+   "substituted": "6 x 12 x 0.6 + 51.59;  split = NGL 99.5",
    "inputs": {},
    "rule_refs": [],
    "boq_code": "CW04STTR_002000S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Coating sides below split (h = 0.6) - faces along L",
+     "n": 6.0,
+     "L": 3.0,
+     "B": null,
+     "D": 0.6,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Coating sides below split (h = 0.6) - faces along W",
+     "n": 6.0,
+     "L": 3.0,
+     "B": null,
+     "D": 0.6,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Coating exposed top",
+     "n": 6.0,
+     "L": 3.0,
+     "B": 3.0,
+     "D": null,
+     "f": null,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Less P1 footprint",
+     "n": 2.0,
+     "L": 0.6,
+     "B": 0.6,
+     "D": null,
+     "f": null,
+     "sign": -1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Less P2 footprint",
+     "n": 4.0,
+     "L": 0.65,
+     "B": 0.65,
+     "D": null,
+     "f": null,
+     "sign": -1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F1:REBAR",
@@ -2178,7 +2466,21 @@
     "ELEMENT_LIB rebar density (assumption)"
    ],
    "boq_code": "CW04RB_SI000200S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Concrete (from above) x density kg/m3 - ESTIMATE",
+     "n": null,
+     "L": null,
+     "B": null,
+     "D": null,
+     "f": 90,
+     "sign": 1,
+     "ref": "CONC_F",
+     "r": null
+    }
+   ],
+   "dp": 1
   },
   {
    "uid": "YB-176148|F2:EXC_0_3",
@@ -2205,7 +2507,21 @@
     "EXC_BAND_2=6.0 m (Workbook default (assumption))"
    ],
    "boq_code": "CW03EXFD_ATME0000U03",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Excavation (L + 2 offset) x (W + 2 offset) x depth",
+     "n": 3.0,
+     "L": 3.4000000000000004,
+     "B": 2.4000000000000004,
+     "D": 2.075000000000003,
+     "f": null,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F2:LEAN",
@@ -2225,7 +2541,21 @@
     "LEAN_PROJ=0.1 m (Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1))"
    ],
    "boq_code": "CW04LN_LNFN0005R10",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Lean (L + 2 proj) x (W + 2 proj) x thk",
+     "n": 3.0,
+     "L": 3.4000000000000004,
+     "B": 2.4000000000000004,
+     "D": 0.075,
+     "f": null,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F2:PE",
@@ -2242,7 +2572,21 @@
     "LEAN_PROJ=0.1 m (Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1))"
    ],
    "boq_code": "CW04STTR_PS000100S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "PE sheet plan area",
+     "n": 3.0,
+     "L": 3.4000000000000004,
+     "B": 2.4000000000000004,
+     "D": null,
+     "f": null,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F2:CONC_F",
@@ -2260,7 +2604,21 @@
    },
    "rule_refs": [],
    "boq_code": "CW04CO30_FD000000S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Concrete L x W x H (H = T = 0.5)",
+     "n": 3.0,
+     "L": 3.2,
+     "B": 2.2,
+     "D": 0.5,
+     "f": null,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F2:FW_F",
@@ -2277,7 +2635,32 @@
    },
    "rule_refs": [],
    "boq_code": "CW04FWSI_FD000100S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Formwork sides - faces along L",
+     "n": 3.0,
+     "L": 3.2,
+     "B": null,
+     "D": 0.5,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Formwork sides - faces along W",
+     "n": 3.0,
+     "L": 2.2,
+     "B": null,
+     "D": 0.5,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F2:BACKFILL",
@@ -2292,7 +2675,65 @@
    },
    "rule_refs": [],
    "boq_code": "CW03BKFD_EM000100S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Excavation (from above)",
+     "n": null,
+     "L": null,
+     "B": null,
+     "D": null,
+     "f": null,
+     "sign": 1,
+     "ref": "EXC_0_3",
+     "r": null
+    },
+    {
+     "desc": "Less lean (from above)",
+     "n": null,
+     "L": null,
+     "B": null,
+     "D": null,
+     "f": null,
+     "sign": -1,
+     "ref": "LEAN",
+     "r": null
+    },
+    {
+     "desc": "Less F2 below NGL (H below NGL = 0.5)",
+     "n": 3.0,
+     "L": 3.2,
+     "B": 2.2,
+     "D": 0.5,
+     "f": null,
+     "sign": -1,
+     "ref": null,
+     "r": 3
+    },
+    {
+     "desc": "Less P1 below NGL (H below NGL = 1.5)",
+     "n": 1.0,
+     "L": 0.6,
+     "B": 0.6,
+     "D": 1.5,
+     "f": null,
+     "sign": -1,
+     "ref": null,
+     "r": 3
+    },
+    {
+     "desc": "Less P2 below NGL (H below NGL = 1.5)",
+     "n": 2.0,
+     "L": 0.65,
+     "B": 0.65,
+     "D": 1.5,
+     "f": null,
+     "sign": -1,
+     "ref": null,
+     "r": 3
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F2:DISPOSAL",
@@ -2307,7 +2748,32 @@
     "DISPOSAL_BASIS=EXC-BF (Workbook default (assumption))"
    ],
    "boq_code": "CW03TR_OU000000S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Excavation (from above)",
+     "n": null,
+     "L": null,
+     "B": null,
+     "D": null,
+     "f": null,
+     "sign": 1,
+     "ref": "EXC_0_3",
+     "r": null
+    },
+    {
+     "desc": "Less backfill (from above)",
+     "n": null,
+     "L": null,
+     "B": null,
+     "D": null,
+     "f": null,
+     "sign": -1,
+     "ref": "BACKFILL",
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F2:UG_COAT",
@@ -2315,12 +2781,70 @@
    "trade": "UG_COAT",
    "value": 36.115,
    "unit": "m2",
-   "formula": "n x perimeter x height below NGL + exposed top (plan - children footprint, if top below NGL)",
-   "substituted": "3 x 10.8 x 0.5 + 19.915",
+   "formula": "n x perimeter x height below split level + exposed top (plan - children footprint, if top below split)",
+   "substituted": "3 x 10.8 x 0.5 + 19.915;  split = NGL 99.5",
    "inputs": {},
    "rule_refs": [],
    "boq_code": "CW04STTR_002000S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Coating sides below split (h = 0.5) - faces along L",
+     "n": 3.0,
+     "L": 3.2,
+     "B": null,
+     "D": 0.5,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Coating sides below split (h = 0.5) - faces along W",
+     "n": 3.0,
+     "L": 2.2,
+     "B": null,
+     "D": 0.5,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Coating exposed top",
+     "n": 3.0,
+     "L": 3.2,
+     "B": 2.2,
+     "D": null,
+     "f": null,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Less P1 footprint",
+     "n": 1.0,
+     "L": 0.6,
+     "B": 0.6,
+     "D": null,
+     "f": null,
+     "sign": -1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Less P2 footprint",
+     "n": 2.0,
+     "L": 0.65,
+     "B": 0.65,
+     "D": null,
+     "f": null,
+     "sign": -1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F2:REBAR",
@@ -2335,7 +2859,21 @@
     "ELEMENT_LIB rebar density (assumption)"
    ],
    "boq_code": "CW04RB_SI000200S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Concrete (from above) x density kg/m3 - ESTIMATE",
+     "n": null,
+     "L": null,
+     "B": null,
+     "D": null,
+     "f": 90,
+     "sign": 1,
+     "ref": "CONC_F",
+     "r": null
+    }
+   ],
+   "dp": 1
   },
   {
    "uid": "YB-176148|F3:EXC_0_3",
@@ -2362,7 +2900,21 @@
     "EXC_BAND_2=6.0 m (Workbook default (assumption))"
    ],
    "boq_code": "CW03EXFD_ATME0000U03",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Excavation (L + 2 offset) x (W + 2 offset) x depth",
+     "n": 3.0,
+     "L": 2.7,
+     "B": 2.7,
+     "D": 2.075000000000003,
+     "f": null,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F3:LEAN",
@@ -2382,7 +2934,21 @@
     "LEAN_PROJ=0.1 m (Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1))"
    ],
    "boq_code": "CW04LN_LNFN0005R10",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Lean (L + 2 proj) x (W + 2 proj) x thk",
+     "n": 3.0,
+     "L": 2.7,
+     "B": 2.7,
+     "D": 0.075,
+     "f": null,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F3:PE",
@@ -2399,7 +2965,21 @@
     "LEAN_PROJ=0.1 m (Drawing note: '2. LEAN CONCRETE 75 THK UNDER ALL FOOTINGS, 100 PROJECTION.' (page 1))"
    ],
    "boq_code": "CW04STTR_PS000100S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "PE sheet plan area",
+     "n": 3.0,
+     "L": 2.7,
+     "B": 2.7,
+     "D": null,
+     "f": null,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F3:CONC_F",
@@ -2417,7 +2997,21 @@
    },
    "rule_refs": [],
    "boq_code": "CW04CO30_FD000000S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Concrete L x W x H (H = T = 0.5)",
+     "n": 3.0,
+     "L": 2.5,
+     "B": 2.5,
+     "D": 0.5,
+     "f": null,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F3:FW_F",
@@ -2434,7 +3028,32 @@
    },
    "rule_refs": [],
    "boq_code": "CW04FWSI_FD000100S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Formwork sides - faces along L",
+     "n": 3.0,
+     "L": 2.5,
+     "B": null,
+     "D": 0.5,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Formwork sides - faces along W",
+     "n": 3.0,
+     "L": 2.5,
+     "B": null,
+     "D": 0.5,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F3:BACKFILL",
@@ -2449,7 +3068,54 @@
    },
    "rule_refs": [],
    "boq_code": "CW03BKFD_EM000100S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Excavation (from above)",
+     "n": null,
+     "L": null,
+     "B": null,
+     "D": null,
+     "f": null,
+     "sign": 1,
+     "ref": "EXC_0_3",
+     "r": null
+    },
+    {
+     "desc": "Less lean (from above)",
+     "n": null,
+     "L": null,
+     "B": null,
+     "D": null,
+     "f": null,
+     "sign": -1,
+     "ref": "LEAN",
+     "r": null
+    },
+    {
+     "desc": "Less F3 below NGL (H below NGL = 0.5)",
+     "n": 3.0,
+     "L": 2.5,
+     "B": 2.5,
+     "D": 0.5,
+     "f": null,
+     "sign": -1,
+     "ref": null,
+     "r": 3
+    },
+    {
+     "desc": "Less P1 below NGL (H below NGL = 1.5)",
+     "n": 3.0,
+     "L": 0.6,
+     "B": 0.6,
+     "D": 1.5,
+     "f": null,
+     "sign": -1,
+     "ref": null,
+     "r": 3
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F3:DISPOSAL",
@@ -2464,7 +3130,32 @@
     "DISPOSAL_BASIS=EXC-BF (Workbook default (assumption))"
    ],
    "boq_code": "CW03TR_OU000000S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Excavation (from above)",
+     "n": null,
+     "L": null,
+     "B": null,
+     "D": null,
+     "f": null,
+     "sign": 1,
+     "ref": "EXC_0_3",
+     "r": null
+    },
+    {
+     "desc": "Less backfill (from above)",
+     "n": null,
+     "L": null,
+     "B": null,
+     "D": null,
+     "f": null,
+     "sign": -1,
+     "ref": "BACKFILL",
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F3:UG_COAT",
@@ -2472,12 +3163,59 @@
    "trade": "UG_COAT",
    "value": 32.67,
    "unit": "m2",
-   "formula": "n x perimeter x height below NGL + exposed top (plan - children footprint, if top below NGL)",
-   "substituted": "3 x 10 x 0.5 + 17.67",
+   "formula": "n x perimeter x height below split level + exposed top (plan - children footprint, if top below split)",
+   "substituted": "3 x 10 x 0.5 + 17.67;  split = NGL 99.5",
    "inputs": {},
    "rule_refs": [],
    "boq_code": "CW04STTR_002000S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Coating sides below split (h = 0.5) - faces along L",
+     "n": 3.0,
+     "L": 2.5,
+     "B": null,
+     "D": 0.5,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Coating sides below split (h = 0.5) - faces along W",
+     "n": 3.0,
+     "L": 2.5,
+     "B": null,
+     "D": 0.5,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Coating exposed top",
+     "n": 3.0,
+     "L": 2.5,
+     "B": 2.5,
+     "D": null,
+     "f": null,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Less P1 footprint",
+     "n": 3.0,
+     "L": 0.6,
+     "B": 0.6,
+     "D": null,
+     "f": null,
+     "sign": -1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|F3:REBAR",
@@ -2492,7 +3230,21 @@
     "ELEMENT_LIB rebar density (assumption)"
    ],
    "boq_code": "CW04RB_SI000200S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Concrete (from above) x density kg/m3 - ESTIMATE",
+     "n": null,
+     "L": null,
+     "B": null,
+     "D": null,
+     "f": 90,
+     "sign": 1,
+     "ref": "CONC_F",
+     "r": null
+    }
+   ],
+   "dp": 1
   },
   {
    "uid": "YB-176148|P1@F1:CONC_E",
@@ -2510,7 +3262,21 @@
    },
    "rule_refs": [],
    "boq_code": "CW04CO30_EL000000S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Concrete L x W x H (H = TOC-BOF = 2.15)",
+     "n": 2.0,
+     "L": 0.6,
+     "B": 0.6,
+     "D": 2.1500000000000057,
+     "f": null,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|P1@F1:FW_P",
@@ -2527,7 +3293,32 @@
    },
    "rule_refs": [],
    "boq_code": "CW04FWSI_PI000100S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Formwork sides - faces along L",
+     "n": 2.0,
+     "L": 0.6,
+     "B": null,
+     "D": 2.1500000000000057,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Formwork sides - faces along W",
+     "n": 2.0,
+     "L": 0.6,
+     "B": null,
+     "D": 2.1500000000000057,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|P1@F1:UG_COAT",
@@ -2535,12 +3326,37 @@
    "trade": "UG_COAT",
    "value": 7.2,
    "unit": "m2",
-   "formula": "n x perimeter x height below NGL + exposed top (plan - children footprint, if top below NGL)",
-   "substituted": "2 x 2.4 x 1.5 + 0",
+   "formula": "n x perimeter x height below split level + exposed top (plan - children footprint, if top below split)",
+   "substituted": "2 x 2.4 x 1.5 + 0;  split = NGL 99.5",
    "inputs": {},
    "rule_refs": [],
    "boq_code": "CW04STTR_002000S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Coating sides below split (h = 1.5) - faces along L",
+     "n": 2.0,
+     "L": 0.6,
+     "B": null,
+     "D": 1.5,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Coating sides below split (h = 1.5) - faces along W",
+     "n": 2.0,
+     "L": 0.6,
+     "B": null,
+     "D": 1.5,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|P1@F1:AG_COAT",
@@ -2548,14 +3364,39 @@
    "trade": "AG_COAT",
    "value": 3.12,
    "unit": "m2",
-   "formula": "n x perimeter x height above NGL (top of element excluded)",
-   "substituted": "2 x 2.4 x 0.65",
+   "formula": "n x perimeter x height above split level (top of element excluded)",
+   "substituted": "2 x 2.4 x 0.65;  split = NGL 99.5",
    "inputs": {},
    "rule_refs": [
     "AG protection rule (assumption: sides only)"
    ],
    "boq_code": "CW04STTR_AC000300S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "AG coating sides above split (h = 0.65) - faces along L",
+     "n": 2.0,
+     "L": 0.6,
+     "B": null,
+     "D": 0.6500000000000057,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "AG coating sides above split (h = 0.65) - faces along W",
+     "n": 2.0,
+     "L": 0.6,
+     "B": null,
+     "D": 0.6500000000000057,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|P1@F1:REBAR",
@@ -2570,7 +3411,21 @@
     "ELEMENT_LIB rebar density (assumption)"
    ],
    "boq_code": "CW04RB_SI000200S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Concrete (from above) x density kg/m3 - ESTIMATE",
+     "n": null,
+     "L": null,
+     "B": null,
+     "D": null,
+     "f": 150,
+     "sign": 1,
+     "ref": "CONC_E",
+     "r": null
+    }
+   ],
+   "dp": 1
   },
   {
    "uid": "YB-176148|P1@F2:CONC_E",
@@ -2588,7 +3443,21 @@
    },
    "rule_refs": [],
    "boq_code": "CW04CO30_EL000000S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Concrete L x W x H (H = TOC-BOF = 2.15)",
+     "n": 1.0,
+     "L": 0.6,
+     "B": 0.6,
+     "D": 2.1500000000000057,
+     "f": null,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|P1@F2:FW_P",
@@ -2605,7 +3474,32 @@
    },
    "rule_refs": [],
    "boq_code": "CW04FWSI_PI000100S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Formwork sides - faces along L",
+     "n": 1.0,
+     "L": 0.6,
+     "B": null,
+     "D": 2.1500000000000057,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Formwork sides - faces along W",
+     "n": 1.0,
+     "L": 0.6,
+     "B": null,
+     "D": 2.1500000000000057,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|P1@F2:UG_COAT",
@@ -2613,12 +3507,37 @@
    "trade": "UG_COAT",
    "value": 3.6,
    "unit": "m2",
-   "formula": "n x perimeter x height below NGL + exposed top (plan - children footprint, if top below NGL)",
-   "substituted": "1 x 2.4 x 1.5 + 0",
+   "formula": "n x perimeter x height below split level + exposed top (plan - children footprint, if top below split)",
+   "substituted": "1 x 2.4 x 1.5 + 0;  split = NGL 99.5",
    "inputs": {},
    "rule_refs": [],
    "boq_code": "CW04STTR_002000S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Coating sides below split (h = 1.5) - faces along L",
+     "n": 1.0,
+     "L": 0.6,
+     "B": null,
+     "D": 1.5,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Coating sides below split (h = 1.5) - faces along W",
+     "n": 1.0,
+     "L": 0.6,
+     "B": null,
+     "D": 1.5,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|P1@F2:AG_COAT",
@@ -2626,14 +3545,39 @@
    "trade": "AG_COAT",
    "value": 1.56,
    "unit": "m2",
-   "formula": "n x perimeter x height above NGL (top of element excluded)",
-   "substituted": "1 x 2.4 x 0.65",
+   "formula": "n x perimeter x height above split level (top of element excluded)",
+   "substituted": "1 x 2.4 x 0.65;  split = NGL 99.5",
    "inputs": {},
    "rule_refs": [
     "AG protection rule (assumption: sides only)"
    ],
    "boq_code": "CW04STTR_AC000300S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "AG coating sides above split (h = 0.65) - faces along L",
+     "n": 1.0,
+     "L": 0.6,
+     "B": null,
+     "D": 0.6500000000000057,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "AG coating sides above split (h = 0.65) - faces along W",
+     "n": 1.0,
+     "L": 0.6,
+     "B": null,
+     "D": 0.6500000000000057,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|P1@F2:REBAR",
@@ -2648,7 +3592,21 @@
     "ELEMENT_LIB rebar density (assumption)"
    ],
    "boq_code": "CW04RB_SI000200S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Concrete (from above) x density kg/m3 - ESTIMATE",
+     "n": null,
+     "L": null,
+     "B": null,
+     "D": null,
+     "f": 150,
+     "sign": 1,
+     "ref": "CONC_E",
+     "r": null
+    }
+   ],
+   "dp": 1
   },
   {
    "uid": "YB-176148|P1@F3:CONC_E",
@@ -2666,7 +3624,21 @@
    },
    "rule_refs": [],
    "boq_code": "CW04CO30_EL000000S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Concrete L x W x H (H = TOC-BOF = 2.15)",
+     "n": 3.0,
+     "L": 0.6,
+     "B": 0.6,
+     "D": 2.1500000000000057,
+     "f": null,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|P1@F3:FW_P",
@@ -2683,7 +3655,32 @@
    },
    "rule_refs": [],
    "boq_code": "CW04FWSI_PI000100S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Formwork sides - faces along L",
+     "n": 3.0,
+     "L": 0.6,
+     "B": null,
+     "D": 2.1500000000000057,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Formwork sides - faces along W",
+     "n": 3.0,
+     "L": 0.6,
+     "B": null,
+     "D": 2.1500000000000057,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|P1@F3:UG_COAT",
@@ -2691,12 +3688,37 @@
    "trade": "UG_COAT",
    "value": 10.8,
    "unit": "m2",
-   "formula": "n x perimeter x height below NGL + exposed top (plan - children footprint, if top below NGL)",
-   "substituted": "3 x 2.4 x 1.5 + 0",
+   "formula": "n x perimeter x height below split level + exposed top (plan - children footprint, if top below split)",
+   "substituted": "3 x 2.4 x 1.5 + 0;  split = NGL 99.5",
    "inputs": {},
    "rule_refs": [],
    "boq_code": "CW04STTR_002000S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Coating sides below split (h = 1.5) - faces along L",
+     "n": 3.0,
+     "L": 0.6,
+     "B": null,
+     "D": 1.5,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Coating sides below split (h = 1.5) - faces along W",
+     "n": 3.0,
+     "L": 0.6,
+     "B": null,
+     "D": 1.5,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|P1@F3:AG_COAT",
@@ -2704,14 +3726,39 @@
    "trade": "AG_COAT",
    "value": 4.68,
    "unit": "m2",
-   "formula": "n x perimeter x height above NGL (top of element excluded)",
-   "substituted": "3 x 2.4 x 0.65",
+   "formula": "n x perimeter x height above split level (top of element excluded)",
+   "substituted": "3 x 2.4 x 0.65;  split = NGL 99.5",
    "inputs": {},
    "rule_refs": [
     "AG protection rule (assumption: sides only)"
    ],
    "boq_code": "CW04STTR_AC000300S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "AG coating sides above split (h = 0.65) - faces along L",
+     "n": 3.0,
+     "L": 0.6,
+     "B": null,
+     "D": 0.6500000000000057,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "AG coating sides above split (h = 0.65) - faces along W",
+     "n": 3.0,
+     "L": 0.6,
+     "B": null,
+     "D": 0.6500000000000057,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|P1@F3:REBAR",
@@ -2726,7 +3773,21 @@
     "ELEMENT_LIB rebar density (assumption)"
    ],
    "boq_code": "CW04RB_SI000200S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Concrete (from above) x density kg/m3 - ESTIMATE",
+     "n": null,
+     "L": null,
+     "B": null,
+     "D": null,
+     "f": 150,
+     "sign": 1,
+     "ref": "CONC_E",
+     "r": null
+    }
+   ],
+   "dp": 1
   },
   {
    "uid": "YB-176148|P2@F1:CONC_E",
@@ -2744,7 +3805,21 @@
    },
    "rule_refs": [],
    "boq_code": "CW04CO30_EL000000S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Concrete L x W x H (H = TOC-BOF = 2.15)",
+     "n": 4.0,
+     "L": 0.65,
+     "B": 0.65,
+     "D": 2.1500000000000057,
+     "f": null,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|P2@F1:FW_P",
@@ -2761,7 +3836,32 @@
    },
    "rule_refs": [],
    "boq_code": "CW04FWSI_PI000100S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Formwork sides - faces along L",
+     "n": 4.0,
+     "L": 0.65,
+     "B": null,
+     "D": 2.1500000000000057,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Formwork sides - faces along W",
+     "n": 4.0,
+     "L": 0.65,
+     "B": null,
+     "D": 2.1500000000000057,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|P2@F1:UG_COAT",
@@ -2769,12 +3869,37 @@
    "trade": "UG_COAT",
    "value": 15.6,
    "unit": "m2",
-   "formula": "n x perimeter x height below NGL + exposed top (plan - children footprint, if top below NGL)",
-   "substituted": "4 x 2.6 x 1.5 + 0",
+   "formula": "n x perimeter x height below split level + exposed top (plan - children footprint, if top below split)",
+   "substituted": "4 x 2.6 x 1.5 + 0;  split = NGL 99.5",
    "inputs": {},
    "rule_refs": [],
    "boq_code": "CW04STTR_002000S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Coating sides below split (h = 1.5) - faces along L",
+     "n": 4.0,
+     "L": 0.65,
+     "B": null,
+     "D": 1.5,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Coating sides below split (h = 1.5) - faces along W",
+     "n": 4.0,
+     "L": 0.65,
+     "B": null,
+     "D": 1.5,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|P2@F1:AG_COAT",
@@ -2782,14 +3907,39 @@
    "trade": "AG_COAT",
    "value": 6.76,
    "unit": "m2",
-   "formula": "n x perimeter x height above NGL (top of element excluded)",
-   "substituted": "4 x 2.6 x 0.65",
+   "formula": "n x perimeter x height above split level (top of element excluded)",
+   "substituted": "4 x 2.6 x 0.65;  split = NGL 99.5",
    "inputs": {},
    "rule_refs": [
     "AG protection rule (assumption: sides only)"
    ],
    "boq_code": "CW04STTR_AC000300S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "AG coating sides above split (h = 0.65) - faces along L",
+     "n": 4.0,
+     "L": 0.65,
+     "B": null,
+     "D": 0.6500000000000057,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "AG coating sides above split (h = 0.65) - faces along W",
+     "n": 4.0,
+     "L": 0.65,
+     "B": null,
+     "D": 0.6500000000000057,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|P2@F1:REBAR",
@@ -2804,7 +3954,21 @@
     "ELEMENT_LIB rebar density (assumption)"
    ],
    "boq_code": "CW04RB_SI000200S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Concrete (from above) x density kg/m3 - ESTIMATE",
+     "n": null,
+     "L": null,
+     "B": null,
+     "D": null,
+     "f": 150,
+     "sign": 1,
+     "ref": "CONC_E",
+     "r": null
+    }
+   ],
+   "dp": 1
   },
   {
    "uid": "YB-176148|P2@F2:CONC_E",
@@ -2822,7 +3986,21 @@
    },
    "rule_refs": [],
    "boq_code": "CW04CO30_EL000000S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Concrete L x W x H (H = TOC-BOF = 2.15)",
+     "n": 2.0,
+     "L": 0.65,
+     "B": 0.65,
+     "D": 2.1500000000000057,
+     "f": null,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|P2@F2:FW_P",
@@ -2839,7 +4017,32 @@
    },
    "rule_refs": [],
    "boq_code": "CW04FWSI_PI000100S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Formwork sides - faces along L",
+     "n": 2.0,
+     "L": 0.65,
+     "B": null,
+     "D": 2.1500000000000057,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Formwork sides - faces along W",
+     "n": 2.0,
+     "L": 0.65,
+     "B": null,
+     "D": 2.1500000000000057,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|P2@F2:UG_COAT",
@@ -2847,12 +4050,37 @@
    "trade": "UG_COAT",
    "value": 7.8,
    "unit": "m2",
-   "formula": "n x perimeter x height below NGL + exposed top (plan - children footprint, if top below NGL)",
-   "substituted": "2 x 2.6 x 1.5 + 0",
+   "formula": "n x perimeter x height below split level + exposed top (plan - children footprint, if top below split)",
+   "substituted": "2 x 2.6 x 1.5 + 0;  split = NGL 99.5",
    "inputs": {},
    "rule_refs": [],
    "boq_code": "CW04STTR_002000S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Coating sides below split (h = 1.5) - faces along L",
+     "n": 2.0,
+     "L": 0.65,
+     "B": null,
+     "D": 1.5,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "Coating sides below split (h = 1.5) - faces along W",
+     "n": 2.0,
+     "L": 0.65,
+     "B": null,
+     "D": 1.5,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|P2@F2:AG_COAT",
@@ -2860,14 +4088,39 @@
    "trade": "AG_COAT",
    "value": 3.38,
    "unit": "m2",
-   "formula": "n x perimeter x height above NGL (top of element excluded)",
-   "substituted": "2 x 2.6 x 0.65",
+   "formula": "n x perimeter x height above split level (top of element excluded)",
+   "substituted": "2 x 2.6 x 0.65;  split = NGL 99.5",
    "inputs": {},
    "rule_refs": [
     "AG protection rule (assumption: sides only)"
    ],
    "boq_code": "CW04STTR_AC000300S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "AG coating sides above split (h = 0.65) - faces along L",
+     "n": 2.0,
+     "L": 0.65,
+     "B": null,
+     "D": 0.6500000000000057,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    },
+    {
+     "desc": "AG coating sides above split (h = 0.65) - faces along W",
+     "n": 2.0,
+     "L": 0.65,
+     "B": null,
+     "D": 0.6500000000000057,
+     "f": 2,
+     "sign": 1,
+     "ref": null,
+     "r": null
+    }
+   ],
+   "dp": 3
   },
   {
    "uid": "YB-176148|P2@F2:REBAR",
@@ -2882,7 +4135,21 @@
     "ELEMENT_LIB rebar density (assumption)"
    ],
    "boq_code": "CW04RB_SI000200S",
-   "status": "QS_REVIEW"
+   "status": "QS_REVIEW",
+   "rows": [
+    {
+     "desc": "Concrete (from above) x density kg/m3 - ESTIMATE",
+     "n": null,
+     "L": null,
+     "B": null,
+     "D": null,
+     "f": 150,
+     "sign": 1,
+     "ref": "CONC_E",
+     "r": null
+    }
+   ],
+   "dp": 1
   }
  ],
  "issues": [
@@ -2991,7 +4258,7 @@
  ],
  "audit": [
   {
-   "at": "2026-12-17T12:26:08Z",
+   "at": "2026-12-18T03:28:16Z",
    "event": "PROCESSED",
    "by": "qto-ai 0.3.0",
    "detail": "8 elements, 52 quantities, 8 issues"

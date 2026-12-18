@@ -81,6 +81,9 @@ class Quantity:
     rule_refs: List[str]
     boq_code: Optional[str] = None
     status: str = QS_REVIEW
+    # LxBxD measurement rows: {desc, n, L, B, D, f, sign, ref}; qty = ROUND(sum(sign x [ref qty] x product of given values), dp)
+    rows: List[Dict[str, Any]] = field(default_factory=list)
+    dp: int = 3
 
 
 @dataclass

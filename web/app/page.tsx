@@ -8,11 +8,12 @@ const Viewer3D = dynamic(() => import("@/components/Viewer3D"), { ssr: false });
 import FourD from "@/components/FourD";
 import { t as tx, tradeLabel, typeLabel, type Lang } from "@/lib/i18n";
 import { build4D, loadRates, PHASES, phaseName } from "@/lib/cost";
+import { rowValue, elementRefs, qtyFromRows, exportLbdXlsx } from "@/lib/lbd";
 const STATUS_COLOR: Record<string, string> = { QS_REVIEW: "#f2b134", BLOCKED: "#e5484d", QS_VERIFIED: "#3fbf7f", APPROVED: "#1f9d55", REJECTED: "#8a94a3", AI_DETECTED: "#5aa9ff" };
 const SRC_COLOR: Record<string, string> = { EXTRACTED: "#3fbf7f", DERIVED: "#f2b134", RULE: "#5aa9ff", ASSUMED: "#e5484d", USER: "#b48cff" };
 const fmt = (v: number, d = 3) => v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
-type Tab = "element" | "qto" | "cover" | "qa" | "summary" | "delta" | "rules" | "audit";
-const TABS: [Tab, string][] = [["element", "t_element"], ["qto", "t_qto"], ["cover", "t_cover"], ["qa", "t_qa"], ["summary", "t_summary"], ["delta", "t_delta"], ["rules", "t_rules"], ["audit", "t_audit"]];
+type Tab = "element" | "lbd" | "qto" | "cover" | "qa" | "summary" | "delta" | "rules" | "audit";
+const TABS: [Tab, string][] = [["element", "t_element"], ["lbd", "t_lbd"], ["qto", "t_qto"], ["cover", "t_cover"], ["qa", "t_qa"], ["summary", "t_summary"], ["delta", "t_delta"], ["rules", "t_rules"], ["audit", "t_audit"]];
 type Theme = "dark-cyber" | "executive-gold";
 const pref = (k: string, d: string) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
 const setPref = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* storage blocked */ } };
@@ -248,8 +249,11 @@ export default function Home() {
           <button className={`btn ghost ${speaking ? "speaking" : ""}`} onClick={brief}>{speaking ? `■ ${T("stop")}` : `🔊 ${T("brief")}`}</button>
           <button className={`tg ${sound ? "on" : ""}`} onClick={() => setSound(x => !x)} title="phase sound (off by default)">♪ {T("sound")}</button>
           <button className="btn ghost" onClick={() => setPal("")} title="Command palette">⌘K</button>
-          <a className="btn ghost no-print" href={data!.excel}>{T("excel")}</a>
-          {data!.pdf && <a className="btn ghost" href={data!.pdf} target="_blank">{T("pdf")}</a>}
+          <details className="exp no-print"><summary className="btn">⬇ Export</summary><div className="expm">
+            <button onClick={() => exportLbdXlsx(L).catch(() => setMsg("Excel export failed"))}>LxBxD measurement (Excel, live formulas)</button>
+            {API && <a href={data!.excel}>Full QTO report (Excel: SUMMARY · LxBxD · MEASUREMENT · CALC_LEDGER · QA)</a>}
+            {data!.pdf && <a href={data!.pdf} target="_blank">{T("pdf")}</a>}
+            <button onClick={() => window.print()}>Print / PDF of this screen</button></div></details>
         </div>
       </header>
 
@@ -375,6 +379,21 @@ export default function Home() {
                       <td className="r">{fmt(q.value)}</td><td>{q.unit}</td><td className="code">{q.boq_code}</td>
                       <td><span className="status" style={{ background: STATUS_COLOR[q.status] }}>{q.status}</span></td></tr>); })}
                 </tbody></table></div>)}
+
+              {tab === "lbd" && el && (<div>
+                <div className="note">{T("lbdnote")}</div>
+                {qs.map(q => { const ref = elementRefs(L, q.element_uid); const chk = qtyFromRows(L, q); return (
+                  <div key={q.uid} className="lbd">
+                    <div className="lbdh"><b>{TL(q.trade)}</b><span className="code">{q.boq_code}</span><span className="r"><b>{fmt(chk)}</b> {q.unit}</span>
+                      <span className={Math.abs(chk - q.value) < 1e-9 ? "ok" : "bad"}>{Math.abs(chk - q.value) < 1e-9 ? "✓ = engine" : `≠ ${fmt(q.value)}`}</span></div>
+                    <table className="t lbdt"><thead><tr><th>{T("desc")}</th><th>Nos</th><th>L</th><th>B</th><th>D</th><th>×</th><th>±</th><th>{T("qty")}</th></tr></thead><tbody>
+                      {(q.rows ?? []).map((w, i) => (<tr key={i} className={w.sign < 0 ? "neg" : ""}><td>{w.desc}</td>
+                        <td className="r">{w.n ?? ""}</td><td className="r">{w.ref ? <i title={`= ${TL(w.ref)}`}>{fmt(ref(w.ref))}</i> : w.L !== null ? fmt(w.L) : ""}</td>
+                        <td className="r">{w.B !== null ? fmt(w.B) : ""}</td><td className="r">{w.D !== null ? fmt(w.D) : ""}</td>
+                        <td className="r">{w.f !== null ? fmt(w.f, Math.abs(w.f - Math.round(w.f * 1000) / 1000) > 1e-12 ? 4 : 3) : ""}</td>
+                        <td className="r">{w.sign < 0 ? "−" : "+"}</td><td className="r"><b>{fmt(rowValue(w, ref))}</b></td></tr>))}
+                    </tbody></table></div>); })}
+              </div>)}
 
               {tab === "cover" && (<div>
                 <div className="note">Every element × every trade. ● measured · ○ not applicable by element rules{(L.rules.rules.EXCLUDE_TRADES?.value as string[] | undefined)?.length ? ` · excluded by project rule: ${(L.rules.rules.EXCLUDE_TRADES.value as string[]).join(", ")}` : ""}</div>

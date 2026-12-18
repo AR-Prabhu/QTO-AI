@@ -55,7 +55,7 @@
  ],
  "trade_changes": {
   "AG_COAT": {
-   "label": "AG protection coating (sides above NGL)",
+   "label": "AG protection coating (sides above split level)",
    "boq_code": "CW04STTR_AC000300S",
    "unit": "m2",
    "old": 14.82,

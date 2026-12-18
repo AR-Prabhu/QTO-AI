@@ -11,7 +11,10 @@ export interface Element {
 export interface Quantity {
   uid: string; element_uid: string; trade: string; value: number; unit: string; formula: string; substituted: string;
   inputs: Record<string, unknown>; rule_refs: string[]; boq_code?: string; status: Status;
+  rows?: LbdRow[]; dp?: number;
 }
+/** one LxBxD measurement row: qty = sign x [ref qty] x product of the given values (blank = skipped) */
+export interface LbdRow { desc: string; n: number | null; L: number | null; B: number | null; D: number | null; f: number | null; sign: number; ref: string | null; r: number | null }
 export interface Issue { severity: "ERROR" | "WARNING" | "INFO"; code: string; message: string; element_uid?: string | null; page?: number | null; bbox?: number[] | null }
 export interface Ledger {
   engine: string; processed_at: string; source: { file: string; sha256: string; type: string };
