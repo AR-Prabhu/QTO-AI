@@ -40,7 +40,10 @@ async function cloudProcess(file: File, onStage: (s: string) => void): Promise<s
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || `engine error ${r.status}`);
     const out = await r.json();
     stage("EXPORTING");
-    const image = file.name.toLowerCase().endsWith(".pdf") ? await (await import("./pdfpage")).renderFirstPage(file, out.overlay?.dpi ?? 110, out.overlay?.page ?? 0) : null;
+    // drawing picture is drawn here in the browser; never wait more than 45 s for it (results still open without it)
+    const timeout = new Promise<null>(res => setTimeout(() => res(null), 45000));
+    const image = file.name.toLowerCase().endsWith(".pdf")
+      ? await Promise.race([(await import("./pdfpage")).renderFirstPage(file, out.overlay?.dpi ?? 110, out.overlay?.page ?? 0), timeout]) : null;
     const xbin = Uint8Array.from(atob(out.xlsx_b64), c => c.charCodeAt(0));
     const excel = URL.createObjectURL(new Blob([xbin], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const L = out.ledger as Ledger;

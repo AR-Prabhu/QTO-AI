@@ -8,7 +8,8 @@ export async function renderFirstPage(file: File, dpi = 110, pageIndex = 0): Pro
     const vp = page.getViewport({ scale: dpi / 72 });
     const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
     const ctx = c.getContext("2d")!; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
-    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    // intent "print" renders without requestAnimationFrame, so it also finishes in a background / occluded window
+    await page.render({ canvasContext: ctx, viewport: vp, intent: "print" }).promise;
     const blob: Blob | null = await new Promise(res => c.toBlob(res, "image/png"));
     doc.destroy();
     return blob ? URL.createObjectURL(blob) : null;
