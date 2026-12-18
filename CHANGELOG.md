@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 — 2026-12-18
+- **Cloud mode (Vercel)**: `web/api/qto.py` runs the engine as a Vercel Python function. The drawing is processed in the function's temporary folder and deleted before the reply; nothing is stored. Files over 4 MB go through a temporary Vercel Blob upload that the browser deletes right after. Results (ledger, overlay, Excel) live only in that browser tab; the page image is rendered in the browser with pdf.js.
+- Optional `QTOAI_ACCESS_KEY` env var locks the function and the upload route.
+- Viewer shows the **plan page** (page with most measured elements) instead of always page 1 — fixes overlay on multi-page drawings.
+- `web/_engine` is a copy of `engine/qtoai` for the function; `scripts/sync_engine.sh` + a test keep them identical.
+
 ## 0.7.0 — 2026-12-18
 - **Tolerance / sensitivity** panel beside the 3D twin: plan dims ± mm and depth/height ± mm re-run every LxBxD row (links kept), showing − / as-read / + and ± % per trade; > 5 % flagged red. No rates.
 - **QA cards with review controls**: each issue shows OPEN / FLAGGED / RESOLVED / REJECTED and Verify · Approve · Reject · ⚑ Flag (flags are session follow-ups / RFI markers; the state machine still blocks illegal transitions).

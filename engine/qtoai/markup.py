@@ -70,29 +70,48 @@ def markup_pdf(src: str, ledger: dict, out_pdf: str):
 def render_view(src: str, ledger: dict, out_dir: str, dpi: int = 110):
     """PNG of page 1 + overlay JSON in pixel coordinates for the web viewer."""
     doc = pymupdf.open(src)
-    page = doc[0]
+    pg = min(plan_page(ledger), len(doc) - 1)
+    page = doc[pg]
     pix = page.get_pixmap(dpi=dpi)
     png = os.path.join(out_dir, "page1.png"); pix.save(png)
+    ov = overlay_for(ledger, pix.width, pix.height, dpi, pg)
+    with open(os.path.join(out_dir, "overlay.json"), "w") as f:
+        json.dump(ov, f)
+    return png
+
+
+def plan_page(ledger: dict) -> int:
+    """page (0-based) holding most element occurrences = the plan the viewer should show"""
+    cnt: dict = {}
+    for e in ledger["elements"]:
+        for o in e["occurrences"]:
+            cnt[o.get("page") or 0] = cnt.get(o.get("page") or 0, 0) + 1
+    return max(cnt, key=cnt.get) if cnt else 0
+
+
+def overlay_for(ledger: dict, width: int, height: int, dpi: int = 110, page: int = 0) -> dict:
+    """overlay boxes in pixel coordinates of `page` rendered at `dpi` (the browser can render the page itself)."""
     k = dpi / 72.0
-    ov = {"image": "page1.png", "width": pix.width, "height": pix.height, "boxes": []}
+    ov = {"image": "page1.png", "width": width, "height": height, "dpi": dpi, "page": page, "boxes": []}
+    on = lambda pg: (pg or 0) == page
     for e in ledger["elements"]:
         for i, o in enumerate(e["occurrences"]):
+            if not on(o.get("page")):
+                continue
             x0, y0, x1, y1 = o["bbox"]
             ov["boxes"].append({"element_uid": e["uid"], "kind": "occurrence", "n": i + 1, "x": x0 * k, "y": y0 * k, "w": (x1 - x0) * k, "h": (y1 - y0) * k})
         for name, d in e["dims"].items():
             s = d["source"]
-            if s.get("bbox"):
+            if s.get("bbox") and on(s.get("page")):
                 x0, y0, x1, y1 = s["bbox"]
                 ov["boxes"].append({"element_uid": e["uid"], "kind": "source:" + s["kind"], "dim": name, "x": x0 * k, "y": y0 * k, "w": (x1 - x0) * k, "h": (y1 - y0) * k})
         sec = e.get("section")
-        if sec and sec.get("region"):
+        if sec and sec.get("region") and on(sec.get("page")):
             x0, y0, x1, y1 = sec["region"]
             ov["boxes"].append({"element_uid": e["uid"], "kind": "section", "dim": sec["id"], "x": x0 * k, "y": y0 * k, "w": (x1 - x0) * k, "h": (y1 - y0) * k})
     for iss in ledger["issues"]:
-        if iss.get("bbox") and iss.get("page") in (0, None):
+        if iss.get("bbox") and on(iss.get("page")):
             x0, y0, x1, y1 = iss["bbox"]
             ov["boxes"].append({"element_uid": iss.get("element_uid") or "", "kind": "issue:" + iss["severity"], "dim": iss["code"],
                                 "x": x0 * k, "y": y0 * k, "w": (x1 - x0) * k, "h": (y1 - y0) * k})
-    with open(os.path.join(out_dir, "overlay.json"), "w") as f:
-        json.dump(ov, f)
-    return png
+    return ov

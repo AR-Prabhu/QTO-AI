@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { Element, Quantity, Ledger } from "@/lib/types";
-import { API, loadJob, listJobs, jobStatus, upload, postReview, NEXT, STAGES, type JobFiles, type JobInfo } from "@/lib/data";
+import { API, loadJob, listJobs, jobStatus, upload, postReview, NEXT, STAGES, detectCloud, canUpload, setAccessKey, KEY_REQUIRED, type JobFiles, type JobInfo } from "@/lib/data";
 
 const Viewer3D = dynamic(() => import("@/components/Viewer3D"), { ssr: false });
 import FourD from "@/components/FourD";
@@ -83,7 +83,9 @@ export default function Home() {
   const wrap = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; l: number; t: number } | null>(null);
 
-  useEffect(() => { setJob(new URLSearchParams(window.location.search).get("job")); listJobs().then(setJobs); }, []);
+  const [cloud, setCloud] = useState(false);
+  useEffect(() => { setJob(new URLSearchParams(window.location.search).get("job")); detectCloud().then(c => { setCloud(c); listJobs().then(setJobs); }); }, []);
+  const up = !!API || cloud;
   useEffect(() => { loadJob(job).then(d => { setData(d); setSel(d?.ledger.elements[0]?.uid ?? null); setScan(s => s + 1); }); }, [job]);
   useEffect(() => { const i = setInterval(() => setTick(t => t + 1), 3800); const b = setTimeout(() => setBoot(false), 2300); return () => { clearInterval(i); clearTimeout(b); }; }, []);
   useEffect(() => {
@@ -155,7 +157,10 @@ export default function Home() {
     let last: string | null = null;
     for (const f of Array.from(files)) {
       setProc({ job: "", file: f.name, state: "UPLOADING", created: "", stage: "QUEUED" });
-      const id = await upload(f);
+      if (cloud && KEY_REQUIRED && !(() => { try { return localStorage.getItem("qtoai.key"); } catch { return ""; } })()) {
+        const k = window.prompt?.("Access key for this QTO-AI site") || ""; if (k) setAccessKey(k);
+      }
+      const id = await upload(f, "default", st => setProc({ job: "", file: f.name, state: "RUNNING", created: "", stage: st }));
       if (!id) { setProc({ job: "", file: f.name, state: "FAILED", created: "", error: "upload refused" }); continue; }
       for (let i = 0; i < 600; i++) {
         await new Promise(r => setTimeout(r, 700));
@@ -203,7 +208,7 @@ export default function Home() {
     } catch { setMsg("Speech is not available in this browser"); }
   }
 
-  const onDrop = (ev: React.DragEvent) => { ev.preventDefault(); setDropOn(false); if (API) onUpload(ev.dataTransfer.files); else setAddInfo(true); };
+  const onDrop = (ev: React.DragEvent) => { ev.preventDefault(); setDropOn(false); if (canUpload()) onUpload(ev.dataTransfer.files); else setAddInfo(true); };
   if (!L || !kpi) return <main className="loading">Loading ledger… {API ? `(API ${API})` : "(demo)"}</main>;
   const d0 = L.drawings[0];
   const meta = L.meta?.[0] || {};
@@ -234,7 +239,7 @@ export default function Home() {
       {boot && <div className="boot"><div className="bootcore"><div className="orb"><i /><i /><i /></div><b>QTO-AI</b>
         <div className="bootlines">{["Loading drawing intelligence", "Reading schedules & levels", "Building digital twin", "Ready for QS review"].map((t, i) =>
           <span key={t} style={{ animationDelay: `${0.3 + i * 0.42}s` }}>✓ {t}</span>)}</div></div></div>}
-      {dropOn && <div className="dropzone"><div className="holo"><div className="sheet" /><b>Drop drawing PDF / DXF / DWG</b><small>{API ? "processed privately on your studio" : "needs the private studio (see Add drawing)"}</small></div></div>}
+      {dropOn && <div className="dropzone"><div className="holo"><div className="sheet" /><b>Drop drawing PDF / DXF / DWG</b><small>{up ? (cloud ? "processed in memory · nothing stored on the server" : "processed privately on your studio") : "needs the private studio (see Add drawing)"}</small></div></div>}
       {addInfo && <div className="palette" onClick={() => setAddInfo(false)}><div className="pbox info" onClick={e => e.stopPropagation()}>
         <h3>Add your own drawings</h3>
         <p>This file is a <b>viewer only</b> — the drawing-reading engine (Python) is not inside it, so it cannot read a new PDF by itself. Two ways to add drawings:</p>
@@ -256,9 +261,10 @@ export default function Home() {
             {API && <option value="" disabled>Select processed drawing</option>}
             {jobs.map(j => <option key={j.job} value={j.job}>{j.drawing_no ? `${j.drawing_no} rev ${j.revision} · ${j.revision_status ?? ""} · ` : ""}{j.file}</option>)}
           </select>
-          {API ? <label className="btn add">{T("add")}<input type="file" multiple accept=".pdf,.dxf,.dwg" hidden onChange={e => onUpload(e.target.files)} /></label>
+          {up ? <label className="btn add">{T("add")}<input type="file" multiple accept=".pdf,.dxf,.dwg" hidden onChange={e => onUpload(e.target.files)} /></label>
             : <><button className="btn add" onClick={() => setAddInfo(true)}>{T("add")}</button><span className="pill" title="Results produced by the engine for the bundled synthetic test drawings">DEMO</span></>}
           {API && <span className="pill priv" title="Engine runs on this machine only; drawings stay in its data folder">🔒 PRIVATE STUDIO</span>}
+          {cloud && <span className="pill priv" title="Drawing is processed in memory and deleted at once; results stay only in this browser tab">🔒 NOT STORED</span>}
           <div className="seg" role="group" aria-label="language">
             <button className={lang === "en" ? "on" : ""} onClick={() => setLang("en")}>EN</button>
             <button className={lang === "ta" ? "on" : ""} onClick={() => setLang("ta")}>தமிழ்</button></div>
@@ -269,7 +275,7 @@ export default function Home() {
           <button className="btn ghost" onClick={() => setPal("")} title="Command palette">⌘K</button>
           <details className="exp no-print"><summary className="btn">⬇ Export</summary><div className="expm">
             <button onClick={() => exportLbdXlsx(L).catch(() => setMsg("Excel export failed"))}>LxBxD measurement (Excel, live formulas)</button>
-            {API && <a href={data!.excel}>Full QTO report (Excel: SUMMARY · LxBxD · MEASUREMENT · CALC_LEDGER · QA)</a>}
+            {(API || data!.excel.startsWith("blob:")) && <a href={data!.excel} download={`${baseName(L)}_QTO_report.xlsx`}>Full QTO report (Excel: SUMMARY · LxBxD · MEASUREMENT · CALC_LEDGER · QA)</a>}
             {data!.pdf && <a href={data!.pdf} target="_blank">{T("pdf")}</a>}
             <button onClick={() => downloadText(`${baseName(L)}_QTO.csv`, toCsv(L), "text/csv")}>QTO lines (CSV)</button>
             <button onClick={() => downloadText(`${baseName(L)}_ledger.json`, JSON.stringify(L, null, 1), "application/json")}>Full ledger with provenance (JSON)</button>
