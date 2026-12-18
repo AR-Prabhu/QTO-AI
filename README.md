@@ -9,6 +9,9 @@ read from, every quantity keeps its formula, and nothing becomes "approved" unti
 ![QTO-AI v0.3](docs/ui_v0.3.png)
 
 ## Run your private studio (add your own drawings)
+
+[![Open QTO-AI Studio in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/AR-Prabhu/qto-ai?quickstart=1)
+
 Your drawings are confidential: they are processed only on a machine you control and stored in `data/` (never committed).
 
 **GitHub Codespaces (any browser):** repo → *Code* → *Codespaces* → *Create codespace on main*. First start installs everything (~5 min) and opens **QTO-AI Studio** on port 3000 (private to your GitHub login). Use **＋ Add drawing** or drag & drop PDFs. Stop the codespace when done.

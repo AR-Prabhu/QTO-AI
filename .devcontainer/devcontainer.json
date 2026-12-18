@@ -2,9 +2,11 @@
   "name": "QTO-AI private studio",
   "image": "mcr.microsoft.com/devcontainers/python:3.12",
   "features": { "ghcr.io/devcontainers/features/node:1": { "version": "20" } },
+  "hostRequirements": { "cpus": 2, "memory": "4gb" },
   "postCreateCommand": "bash scripts/setup.sh",
-  "postStartCommand": "bash scripts/studio.sh",
+  "postAttachCommand": "bash scripts/studio.sh",
   "forwardPorts": [3000],
   "portsAttributes": { "3000": { "label": "QTO-AI Studio", "onAutoForward": "openBrowser", "visibility": "private" } },
-  "otherPortsAttributes": { "onAutoForward": "ignore" }
+  "otherPortsAttributes": { "onAutoForward": "ignore" },
+  "customizations": { "codespaces": { "openFiles": ["README.md"] } }
 }
