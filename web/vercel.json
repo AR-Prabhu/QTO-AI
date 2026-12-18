@@ -1,9 +1,24 @@
 {
   "functions": {
-    "api/qto.py": { "maxDuration": 300, "memory": 2048, "includeFiles": "_engine/**" }
+    "api/qto.py": {
+      "maxDuration": 300,
+      "includeFiles": "_engine/**",
+      "excludeFiles": "{node_modules/**,public/**,.next/**,app/**,components/**,lib/**}"
+    }
   },
-  "headers": [{ "source": "/(.*)", "headers": [
-    { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
-    { "key": "Referrer-Policy", "value": "no-referrer" }
-  ] }]
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    }
+  ]
 }
